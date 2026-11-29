@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Map Visualizer</title>
+<style>
+  :root {
+    --bg: #070912; --panel: rgba(18, 22, 40, .82); --border: rgba(255,255,255,.08);
+    --fg: #e8ebf5; --muted: #8b92ad; --accent: #8b7bff;
+    --portal: #c77dff; --two: #5fb0ff; --one: #ffb04f; --missing: #ff5d73;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; color: var(--fg); font: 14px/1.45 "Inter", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(ellipse at 30% 20%, #1a1640 0%, transparent 55%),
+                radial-gradient(ellipse at 80% 90%, #0e2a3d 0%, transparent 50%), var(--bg);
+    display: flex; overflow: hidden;
+  }
+  #side {
+    width: 340px; flex-shrink: 0; height: 100%; overflow: auto; padding: 22px 20px;
+    background: var(--panel); backdrop-filter: blur(14px); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 18px; z-index: 2;
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: .3px; }
+  h1 span { background: linear-gradient(90deg, #a99bff, #5fb0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  h2 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+  .card { background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  textarea {
+    width: 100%; height: 170px; resize: vertical; padding: 10px 12px; border-radius: 10px;
+    background: rgba(0,0,0,.35); color: var(--fg); border: 1px solid var(--border);
+    font: 12px/1.5 ui-monospace, "JetBrains Mono", Menlo, monospace; outline: none; transition: border-color .15s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea.bad { border-color: var(--missing); }
+  .row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  button {
+    flex: 1; padding: 9px 12px; border-radius: 9px; border: 0; cursor: pointer; font: 600 13px inherit; font-family: inherit;
+    background: linear-gradient(135deg, #8b7bff, #5f8bff); color: white; box-shadow: 0 4px 18px rgba(120,110,255,.35);
+    transition: transform .1s, filter .15s;
+  }
+  button:hover { filter: brightness(1.1); } button:active { transform: translateY(1px); }
+  button.ghost { flex: 0 0 auto; background: rgba(255,255,255,.06); box-shadow: none; color: var(--fg); }
+  #err { color: var(--missing); font-size: 12px; margin-top: 8px; min-height: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { text-align: center; padding: 8px 4px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--border); }
+  .stat b { display: block; font-size: 18px; } .stat small { color: var(--muted); font-size: 11px; }
+  .legend { display: grid; gap: 7px; font-size: 13px; }
+  .legend div { display: flex; align-items: center; gap: 10px; }
+  .sw { width: 26px; height: 0; border-top: 2.5px solid; }
+  .sw.dash { border-top-style: dashed; }
+  .toggles label { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; font-size: 13px; }
+  .toggles input { accent-color: var(--accent); }
+  #info .name { font-size: 16px; font-weight: 600; } #info .id { color: var(--muted); font-size: 11.5px; font-family: ui-monospace, monospace; }
+  #info .desc { margin: 8px 0 10px; color: #c4c9dc; font-style: italic; }
+  #info ul { margin: 4px 0 10px; padding: 0; list-style: none; }
+  #info li { padding: 4px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; display: flex; justify-content: space-between; gap: 6px; }
+  .tag { font-size: 10.5px; padding: 1px 7px; border-radius: 20px; background: rgba(255,255,255,.07); color: var(--muted); white-space: nowrap; }
+  .tag.one { color: var(--one); background: rgba(255,176,79,.12); }
+  .tag.missing { color: var(--missing); background: rgba(255,93,115,.12); }
+  #warn { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  #warn li { font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: rgba(255,93,115,.08); border-left: 3px solid var(--missing); }
+  #warn li.ok { background: rgba(95,255,170,.07); border-color: #5fffaa; }
+  #stage { flex: 1; position: relative; }
+  #stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #svg.panning { cursor: grabbing; }
+  #view { --z: 1; }
+  #zoomui { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 6px; z-index: 3; }
+  #zoomui button { flex: none; width: 34px; height: 34px; padding: 0; font-size: 16px; background: var(--panel); border: 1px solid var(--border); box-shadow: none; }
+  #zoomui span { align-self: center; color: var(--muted); font-size: 12px; min-width: 44px; text-align: right; }
+  #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; pointer-events: none; }
+  .node { cursor: grab; } .node:active { cursor: grabbing; }
+  .node .planet { transition: r .15s; }
+  .node:hover .planet { filter: brightness(1.2); }
+  .node .ring { fill: none; stroke: white; stroke-width: calc(2px / var(--z)); opacity: 0; }
+  .node .hit { fill: transparent; }
+  .node.sel .ring { opacity: .9; }
+  .node .label { fill: var(--fg); font-size: calc(13px / var(--z)); font-weight: 600; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #070912; stroke-width: calc(4px / var(--z)); }
+  .node .lid { fill: var(--muted); font-size: calc(10px / var(--z)); text-anchor: middle; pointer-events: none; font-family: ui-monospace, monospace; }
+  .edge { fill: none; stroke-width: calc(2px / var(--z)); stroke-linecap: round; transition: opacity .2s; }
+  .edge.portal { stroke-dasharray: calc(2px / var(--z)) calc(6px / var(--z)); stroke-width: calc(2.5px / var(--z)); animation: flow 1.2s linear infinite; filter: drop-shadow(0 0 4px var(--portal)); }
+  .pring { fill: none; stroke: var(--portal); stroke-width: calc(2px / var(--z)); stroke-dasharray: calc(5px / var(--z)) calc(4px / var(--z)); transform-box: fill-box; transform-origin: center; animation: spin 6s linear infinite; pointer-events: none; }
+  .pcount { fill: #fff; font-size: calc(9px / var(--z)); font-weight: 700; text-anchor: middle; pointer-events: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes flow { to { stroke-dashoffset: calc(-16px / var(--z)); } }
+  .elabel { font-size: calc(10.5px / var(--z)); text-anchor: middle; pointer-events: none; fill: #b8bfd8; paint-order: stroke; stroke: #070912; stroke-width: calc(3.5px / var(--z)); transition: opacity .2s; }
+  .dim { opacity: .08; }
+  .hid { display: none; }
+  .orbit { fill: none; stroke: rgba(255,255,255,.07); stroke-width: calc(1px / var(--z)); stroke-dasharray: calc(2px / var(--z)) calc(4px / var(--z)); }
+  .sunlabel { fill: #7a3b00; font-size: calc(13px / var(--z)); font-weight: 600; text-anchor: middle; pointer-events: none; }
+  @media (max-width: 760px) { body { flex-direction: column; overflow: auto; } #side { width: 100%; height: auto; } #stage { min-height: 70vh; } }
+</style>
+</head>
+<body>
+<aside id="side">
+  <div>
+    <h1><span>World</span> Visualizer</h1>
+    <div class="sub">Paste your world.json and hit Visualize.</div>
+  </div>
+
+  <div class="card">
+    <h2>world.json</h2>
+    <textarea id="input" spellcheck="false" placeholder='{ "loc.terra": { "name": "Terra", "routes": { ... } } }'></textarea>
+    <div class="row">
+      <button id="go">Visualize</button>
+      <button class="ghost" id="relayout" title="Reset layout">↺ Layout</button>
+    </div>
+    <div id="err"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sPlanets">0</b><small>planets</small></div>
+    <div class="stat"><b id="sRoutes">0</b><small>routes</small></div>
+    <div class="stat"><b id="sOne">0</b><small>one-way</small></div>
+  </div>
+
+  <div class="card">
+    <h2>Legend</h2>
+    <div class="legend">
+      <div><span class="sw" style="color:var(--two)"></span>Two-way route</div>
+      <div><span class="sw" style="color:var(--one)"></span>One-way route</div>
+      <div><span class="sw" style="color:var(--missing)"></span>Leads to undefined location</div>
+      <div><span class="sw dash" style="color:var(--portal)"></span>Portal (hidden until you hover)</div>
+      <div><span style="width:14px;height:14px;border-radius:50%;border:2px dashed var(--portal);margin:0 6px"></span>Planet has a portal</div>
+    </div>
+    <div class="toggles" style="margin-top:12px">
+      <label><input type="checkbox" id="showPortals"> Always show portals</label>
+      <label><input type="checkbox" id="showLabels" checked> Show route labels</label>
+      <label><input type="checkbox" id="onlyOne"> Only one-way routes</label>
+    </div>
+  </div>
+
+  <div class="card"><h2>Selected</h2><div id="info"><span style="color:var(--muted)">Click a planet to inspect it.</span></div></div>
+  <div class="card"><h2>Warnings</h2><ul id="warn"><li class="ok">Nothing loaded yet.</li></ul></div>
+</aside>
+
+<main id="stage">
+  <canvas id="stars"></canvas>
+  <svg id="svg">
+    <defs id="defs">
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <radialGradient id="sunG" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="#fff6c4"/><stop offset="45%" stop-color="#ffc84a"/><stop offset="100%" stop-color="#ff7a1a"/></radialGradient>
+    <filter id="sunGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <g id="view"><g id="orbits"></g><g id="edges"></g><g id="labels"></g><g id="nodes"></g></g>
+  </svg>
+  <div id="zoomui"><span id="zlabel">100%</span><button id="zout" title="Zoom out">−</button><button id="zfit" title="Fit to screen">⤢</button><button id="zin" title="Zoom in">+</button></div>
+  <div id="empty">✦ Paste a world.json to see your universe</div>
+</main>
+
+<script>
+const R = 20, NS = 'http://www.w3.org/2000/svg';
+const COLORS = { two: '#5fb0ff', one: '#ffb04f', missing: '#ff5d73', portal: '#c77dff' };
+const PALETTE = [['#7fd4ff','#2a6fd6'],['#ff9a6b','#b8402a'],['#ffd27a','#c27a1e'],['#c9c9d6','#6b6f85'],
+                 ['#e6b98a','#8a5a33'],['#b7f0d8','#2f8f78'],['#f0d9a0','#a58440'],['#9ef0ff','#2f8fb0'],['#8aa2ff','#2b3fb0'],['#ff9ad5','#a83b7d']];
+const $ = id => document.getElementById(id);
+const svg = $('svg');
+let world = {}, nodes = {}, edges = [], selected = null;
+
+const el = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+
+// ---------- starfield ----------
+function stars() {
+  const c = $('stars'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  for (let i = 0; i < r.width * r.height / 2500; i++) {
+    g.globalAlpha = Math.random() * .7 + .1; g.fillStyle = '#fff';
+    g.beginPath(); g.arc(Math.random() * r.width, Math.random() * r.height, Math.random() * 1.2, 0, 7); g.fill();
+  }
+}
+
+// ---------- arrow markers + planet gradients ----------
+const defs = $('defs');
+for (const k in COLORS) {
+  const m = el('marker', { id: 'a-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' }, defs);
+  el('path', { d: 'M0,0 L10,5 L0,10 L3,5 z', fill: COLORS[k] }, m);
+}
+PALETTE.forEach(([a, b], i) => {
+  const g = el('radialGradient', { id: 'p' + i, cx: '35%', cy: '30%', r: '75%' }, defs);
+  el('stop', { offset: '0%', 'stop-color': a }, g); el('stop', { offset: '100%', 'stop-color': b }, g);
+});
+
+// ---------- parse ----------
+function visualize() {
+  const ta = $('input');
+  let data;
+  try {
+    data = JSON.parse(ta.value);
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) throw new Error('Top level must be an object of locations');
+  } catch (e) {
+    ta.classList.add('bad'); $('err').textContent = '⚠ ' + e.message; return;
+  }
+  ta.classList.remove('bad'); $('err').textContent = '';
+  try { localStorage.setItem('world-json', ta.value); } catch {}
+  build(data);
+}
+
+function build(data) {
+  world = data; nodes = {}; edges = []; selected = null;
+  $('empty').style.display = 'none';
+  const ids = Object.keys(world);
+  for (const id of ids) {
+    const routes = (world[id] && world[id].routes) || {};
+    for (const dir in routes) {
+      const r = routes[dir] || {};
+      edges.push({ from: id, to: r.destination, dir, method: String(r.method || '?').replace(/^mthd\./, '') });
+    }
+  }
+  const unknown = [...new Set(edges.map(e => e.to).filter(t => !(t in world)))];
+  for (const e of edges)
+    e.kind = !(e.to in world) ? 'missing' : edges.some(o => o.from === e.to && o.to === e.from) ? 'two' : 'one';
+
+  ids.concat(unknown).forEach((id, i) => {
+    nodes[id] = { id, i, missing: !(id in world),
+      empty: !(id in world) || !world[id] || !world[id].routes || !Object.keys(world[id].routes).length };
+  });
+  layout();
+  if (!loadView()) fit(); // restore saved positions / zoom, otherwise fit everything on screen
+  applyView();
+
+  $('sPlanets').textContent = ids.length;
+  $('sRoutes').textContent = edges.length;
+  $('sOne').textContent = edges.filter(e => e.kind === 'one').length;
+
+  const warn = $('warn'); warn.innerHTML = '';
+  const add = (t, ok) => { const li = document.createElement('li'); li.innerHTML = t; if (ok) li.className = 'ok'; warn.appendChild(li); };
+  unknown.forEach(u => add(`<b>${esc(u)}</b> is a destination but isn't defined (from ${esc(edges.filter(e => e.to === u).map(e => e.from).join(', '))})`));
+  ids.filter(id => !world[id] || !world[id].name).forEach(id => add(`<b>${esc(id)}</b> has no data`));
+  const inbound = new Set(edges.map(e => e.to));
+  ids.filter(id => !inbound.has(id)).forEach(id => add(`<b>${esc(id)}</b> is unreachable (no incoming routes)`));
+  if (!warn.children.length) add('All good — no issues found.', true);
+  renderInfo(); render();
+}
+
+// ---------- solar-system data (sizes are real, compressed so everything stays usable) ----------
+// orbit distance in AU and body radius in km, keyed by Latin and English names
+const BODIES = {
+  mercury: [0.39, 2440], mercurius: [0.39, 2440], venus: [0.72, 6052], terra: [1, 6371], earth: [1, 6371],
+  mars: [1.52, 3390], jupiter: [5.2, 69911], saturn: [9.58, 58232], saturnus: [9.58, 58232],
+  uranus: [19.2, 25362], neptune: [30.1, 24622], neptunus: [30.1, 24622], pluto: [39.5, 1188],
+};
+const MOONS = { luna: ['terra', 1737], moon: ['terra', 1737], phobos: ['mars', 11], deimos: ['mars', 6],
+  io: ['jupiter', 1822], europa: ['jupiter', 1561], ganymede: ['jupiter', 2634], callisto: ['jupiter', 2410],
+  titan: ['saturnus', 2575], triton: ['neptunus', 1353], charon: ['pluto', 606] };
+const SUN_R = 48;
+const bodyR = km => 7 + 4.2 * Math.sqrt(km / 1000);          // square-root scale: Jupiter ≈ 42, Terra ≈ 18, Pluto ≈ 12
+const orbitR = au => SUN_R + 40 + 150 * Math.log(1 + 2.5 * au); // log scale: inner planets stay apart, outer ones stay on screen
+let orbitRadii = [];
+const keyOf = id => ((world[id] && world[id].name) || id.replace(/^loc\./, '')).toLowerCase();
+const alias = k => ({ mercury: 'mercurius', earth: 'terra', saturn: 'saturnus', neptune: 'neptunus', moon: 'luna' }[k] || k);
+
+// world coordinates: the Sun is at (0,0); the view transform maps them onto the screen
+function layout() {
+  const list = Object.values(nodes), moons = [], planets = [];
+  for (const n of list) (MOONS[keyOf(n.id)] ? moons : planets).push(n);
+  const known = planets.filter(n => BODIES[keyOf(n.id)]).map(n => orbitR(BODIES[keyOf(n.id)][0]));
+  const outer = (known.length ? Math.max(...known) : orbitR(1)) + 90; // unknown bodies get an extra outer orbit
+  const perOrbit = {};
+  for (const n of planets) {
+    const b = BODIES[keyOf(n.id)];
+    n.orbit = b ? orbitR(b[0]) : outer;
+    n.r = bodyR(b ? b[1] : 6000);
+    const k = perOrbit[n.orbit] = (perOrbit[n.orbit] || 0) + 1;
+    const a = (b ? b[0] * 7.3 : 4) + (k - 1) * 1.3; // spread bodies around so routes don't overlap
+    n.x = n.orbit * Math.cos(a); n.y = n.orbit * Math.sin(a);
+  }
+  orbitRadii = [...new Set(planets.map(n => n.orbit))];
+  moons.forEach((n, i) => {
+    const [parentKey, km] = MOONS[keyOf(n.id)];
+    const p = planets.find(q => alias(keyOf(q.id)) === parentKey);
+    n.r = bodyR(km);
+    const base = p || { x: 0, y: 0, r: SUN_R }, ang = Math.atan2(base.y, base.x) + Math.PI / 2 + i * .8;
+    const dist = base.r + n.r + 26;
+    n.x = base.x + dist * Math.cos(ang); n.y = base.y + dist * Math.sin(ang);
+  });
+}
+
+// ---------- view: pan + zoom ----------
+let pan = { x: 0, y: 0 }, zoom = 1;
+const ZMIN = .15, ZMAX = 5;
+const center = () => { const r = svg.getBoundingClientRect(); return { x: r.width / 2, y: r.height / 2, left: r.left, top: r.top, w: r.width, h: r.height }; };
+const toWorld = (cx, cy) => { const c = center(); return { x: (cx - c.left - c.x - pan.x) / zoom, y: (cy - c.top - c.y - pan.y) / zoom }; };
+function applyView() {
+  const c = center(), v = $('view');
+  v.setAttribute('transform', `translate(${c.x + pan.x},${c.y + pan.y}) scale(${zoom})`);
+  v.style.setProperty('--z', zoom);
+  $('zlabel').textContent = Math.round(zoom * 100) + '%';
+}
+function fit() {
+  const c = center(), ext = Math.max(200, ...Object.values(nodes).map(n => Math.hypot(n.x, n.y) + n.r + 40));
+  zoom = Math.min(ZMAX, Math.max(ZMIN, Math.min(c.w, c.h) / 2 / ext));
+  pan = { x: 0, y: 0 };
+}
+function zoomAt(factor, sx, sy) {
+  const c = center();
+  if (sx === undefined) { sx = c.left + c.x; sy = c.top + c.y; }
+  const w = toWorld(sx, sy), nz = Math.min(ZMAX, Math.max(ZMIN, zoom * factor));
+  if (nz === zoom) return;
+  zoom = nz;
+  pan.x = sx - c.left - c.x - w.x * zoom; pan.y = sy - c.top - c.y - w.y * zoom; // keep the point under the cursor fixed
+  applyView(); render(); saveView();
+}
+
+// ---------- persistence ----------
+const VIEW_KEY = 'world-view';
+let saveTimer = null;
+function saveView() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const positions = {};
+    for (const id in nodes) positions[id] = { x: Math.round(nodes[id].x), y: Math.round(nodes[id].y) };
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ positions, pan, zoom })); } catch {}
+  }, 150);
+}
+function loadView() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(VIEW_KEY)); } catch {}
+  if (!v) return false;
+  for (const id in v.positions || {}) if (nodes[id]) Object.assign(nodes[id], v.positions[id]);
+  if (v.zoom) { zoom = v.zoom; pan = v.pan || { x: 0, y: 0 }; }
+  return !!v.zoom;
+}
+
+let hovered = null;
+function applyHover() {
+  const showPortals = $('showPortals').checked;
+  for (const g of [$('edges'), $('labels')])
+    for (const e of g.children) {
+      const mine = !!hovered && e.dataset.from.split(' ').includes(hovered);
+      // portals are hidden by default and only appear for the hovered planet (or when toggled on)
+      const hide = e.dataset.portal ? !(mine || (showPortals && !hovered)) : (!!hovered && !mine);
+      e.classList.toggle('hid', hide);
+    }
+}
+
+// ---------- render ----------
+function trim(n, tx, ty, extra = 0) {
+  const dx = tx - n.x, dy = ty - n.y, l = Math.hypot(dx, dy) || 1, d = n.r + extra;
+  return { x: n.x + dx / l * d, y: n.y + dy / l * d };
+}
+
+function render() {
+  const showLabels = $('showLabels').checked, onlyOne = $('onlyOne').checked, px = 1 / zoom; // px = one screen pixel in world units
+  const gE = $('edges'), gL = $('labels'), gN = $('nodes'), gO = $('orbits');
+  gE.innerHTML = gL.innerHTML = gN.innerHTML = gO.innerHTML = '';
+  for (const r of orbitRadii) el('circle', { class: 'orbit', cx: 0, cy: 0, r }, gO);
+  el('circle', { cx: 0, cy: 0, r: SUN_R, fill: 'url(#sunG)', filter: 'url(#sunGlow)' }, gO);
+  el('text', { class: 'sunlabel', x: 0, y: 4 * px }, gO).textContent = 'Sun';
+  const rel = id => !selected || id === selected;
+
+  for (const e of edges) {
+    if (onlyOne && e.kind === 'two') continue;
+    let back = null;
+    if (e.kind === 'two') {
+      back = edges.find(o => o.from === e.to && o.to === e.from);
+      if (edges.indexOf(back) < edges.indexOf(e)) continue; // draw each two-way pair once
+    }
+    const a = nodes[e.from], b = nodes[e.to];
+    const endGap = (back ? 2 : 6) * px;
+    const p1 = trim(a, b.x, b.y, 2 * px), p2 = trim(b, a.x, a.y, endGap);
+    const dim = rel(e.from) || rel(e.to) ? '' : ' dim';
+    const portal = e.method === 'portal' && (!back || back.method === 'portal');
+    // portals arc away from the sun instead of cutting straight across the map
+    let d = `M${p1.x},${p1.y} L${p2.x},${p2.y}`, lx = (a.x + b.x) / 2, ly = (a.y + b.y) / 2 - 5 * px;
+    if (portal) {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ol = Math.hypot(mx, my) || 1;
+      const bend = Math.hypot(b.x - a.x, b.y - a.y) * .35, cx = mx + mx / ol * bend, cy = my + my / ol * bend;
+      const q1 = trim(a, cx, cy, 2 * px), q2 = trim(b, cx, cy, endGap);
+      d = `M${q1.x},${q1.y} Q${cx},${cy} ${q2.x},${q2.y}`;
+      lx = (mx + cx) / 2; ly = (my + cy) / 2;
+    }
+    const color = portal && e.kind !== 'missing' ? COLORS.portal : COLORS[e.kind];
+    const attrs = { d, class: `edge${portal ? ' portal' : ''}${dim}`, stroke: color };
+    if (!back) attrs['marker-end'] = `url(#a-${portal && e.kind !== 'missing' ? 'portal' : e.kind})`;
+    // a two-way line leaves from both of its planets
+    attrs['data-from'] = back ? `${e.from} ${e.to}` : e.from;
+    if (portal) attrs['data-portal'] = '1';
+    el('path', attrs, gE);
+    if (showLabels) {
+      const t = el('text', { x: lx, y: ly, class: 'elabel' + dim, 'data-from': attrs['data-from'] }, gL);
+      if (portal) t.setAttribute('data-portal', '1');
+      t.textContent = back
+        ? `${e.dir}/${back.dir} · ${e.method === back.method ? e.method : e.method + '/' + back.method}`
+        : `${e.dir} · ${e.method}`;
+    }
+  }
+
+  for (const id in nodes) {
+    const n = nodes[id], r = Math.max(n.r, 5 * px); // never smaller than 5 screen px
+    const g = el('g', { class: 'node' + (selected === id ? ' sel' : ''), transform: `translate(${n.x},${n.y})` }, gN);
+    if (selected && selected !== id && !edges.some(e => (e.from === selected && e.to === id) || (e.to === selected && e.from === id)))
+      g.setAttribute('opacity', .3);
+    el('circle', { class: 'hit', r: Math.max(r, 14 * px) }, g); // bigger invisible target so small planets are easy to grab
+    el('circle', { class: 'ring', r: r + 6 * px }, g);
+    const fill = n.missing ? COLORS.missing : `url(#p${n.i % PALETTE.length})`;
+    el('circle', { class: 'planet', r, fill, filter: 'url(#glow)', opacity: n.empty && !n.missing ? .45 : 1,
+                   'stroke-dasharray': n.missing ? `${4 * px} ${3 * px}` : '', stroke: n.missing ? '#fff' : 'none', 'stroke-width': px }, g);
+    const portals = edges.filter(e => e.method === 'portal' && e.from === id).length;
+    if (portals) {
+      el('circle', { class: 'pring', r: r + 5 * px }, g);
+      const bx = r * .75 + 2 * px, by = -r * .75 - 2 * px;
+      el('circle', { cx: bx, cy: by, r: 7 * px, fill: COLORS.portal }, g);
+      el('text', { class: 'pcount', x: bx, y: by + 3 * px }, g).textContent = portals;
+    }
+    el('text', { class: 'label', y: r + 18 * px }, g).textContent = (world[id] && world[id].name) || id.replace(/^loc\./, '');
+    el('text', { class: 'lid', y: r + 31 * px }, g).textContent = id;
+    drag(g, n);
+    g.addEventListener('pointerenter', () => { hovered = id; applyHover(); });
+    g.addEventListener('pointerleave', () => { if (hovered === id) { hovered = null; applyHover(); } });
+  }
+  applyHover();
+}
+
+function drag(g, n) {
+  g.addEventListener('pointerdown', ev => {
+    ev.preventDefault();
+    const w = toWorld(ev.clientX, ev.clientY), ox = n.x - w.x, oy = n.y - w.y;
+    let moved = false;
+    const move = m => { moved = true; const p = toWorld(m.clientX, m.clientY); n.x = p.x + ox; n.y = p.y + oy; render(); };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      if (moved) saveView(); else select(n.id);
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+}
+
+function select(id) { selected = selected === id ? null : id; renderInfo(); render(); }
+
+function renderInfo() {
+  const info = $('info');
+  if (!selected) { info.innerHTML = '<span style="color:var(--muted)">Click a planet to inspect it.</span>'; return; }
+  const w = world[selected] || {};
+  const row = (l, e) => `<li><span>${l}</span><span class="tag ${e.kind === 'two' ? '' : e.kind}">${esc(e.method)}${e.kind === 'one' ? ' · one-way' : e.kind === 'missing' ? ' · undefined' : ''}</span></li>`;
+  const out = edges.filter(e => e.from === selected).map(e => row(`<b>${esc(e.dir)}</b> → ${esc(e.to)}`, e)).join('');
+  const inc = edges.filter(e => e.to === selected).map(e => row(`${esc(e.from)} <span style="color:var(--muted)">(${esc(e.dir)})</span>`, e)).join('');
+  info.innerHTML = `<div class="name">${esc(w.name || selected)}</div><div class="id">${esc(selected)}</div>
+    <div class="desc">${esc(w.description || (selected in world ? 'No description.' : 'Not defined in world.json.'))}</div>
+    <h2>Outgoing</h2><ul>${out || '<li style="color:var(--muted)">none</li>'}</ul>
+    <h2>Incoming</h2><ul>${inc || '<li style="color:var(--muted)">none</li>'}</ul>`;
+}
+
+// ---------- wiring ----------
+$('go').addEventListener('click', visualize);
+$('input').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) visualize(); });
+$('relayout').addEventListener('click', () => {
+  try { localStorage.removeItem(VIEW_KEY); } catch {}
+  if (!Object.keys(nodes).length) return;
+  layout(); fit(); applyView(); render();
+});
+
+// pan by dragging empty space
+svg.addEventListener('pointerdown', ev => {
+  if (ev.target.closest('.node')) return; // planets handle their own drag
+  const sx = ev.clientX - pan.x, sy = ev.clientY - pan.y;
+  svg.classList.add('panning');
+  const move = m => { pan.x = m.clientX - sx; pan.y = m.clientY - sy; applyView(); };
+  const up = () => { svg.classList.remove('panning'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); saveView(); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
+// zoom with the scroll wheel, centred on the cursor
+svg.addEventListener('wheel', ev => { ev.preventDefault(); zoomAt(Math.exp(-ev.deltaY * .0015), ev.clientX, ev.clientY); }, { passive: false });
+$('zin').addEventListener('click', () => zoomAt(1.25));
+$('zout').addEventListener('click', () => zoomAt(1 / 1.25));
+$('zfit').addEventListener('click', () => { fit(); applyView(); render(); saveView(); });
+
+$('showLabels').addEventListener('change', render);
+$('onlyOne').addEventListener('change', render);
+$('showPortals').addEventListener('change', applyHover);
+addEventListener('resize', () => { stars(); applyView(); });
+stars();
+applyView();
+try { const saved = localStorage.getItem('world-json'); if (saved) { $('input').value = saved; visualize(); } } catch {}
+</script>
+</body>
+</html>
