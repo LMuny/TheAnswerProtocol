@@ -1,0 +1,85 @@
+{
+	"loc.terra": {
+		"name": "Terra",
+		"description": "This is your home planet, everything feels familiar here",
+		"routes": {
+			"north": {"destination": "loc.mars", "method": "mthd.rocket"},
+			"south": {"destination": "loc.venus", "method": "mthd.portal"},
+			"west": {"destination": "loc.luna", "method": "mthd.rocket"}
+		}
+	},
+	"loc.mars": {
+		"name": "Mars",
+		"description": "Mars has become habitable for a few decades. The low gravity has made people taller over the years, and it is a heavy transit area",
+		"routes": {
+			"north": {"destination": "loc.jupiter", "method": "mthd.rocket"},
+			"south": {"destination": "loc.terra", "method": "mthd.rocket"},
+			"west" : {"destination": "loc.neptunus", "method": "mthd.portal"},
+			"east" : {"destination": "loc.mercurius", "method": "mthd.portal"}
+		}
+	},
+	"loc.venus": {
+		"name": "Venus",
+		"description": "The extreme temperature here renders life impossible outside the complex",
+		"routes": {
+			"north": {"destination": "loc.terra", "method": "mthd.rocket"},
+			"south": {"destination": "loc.mercurius", "method": "mthd.rocket"},
+			"west": {"destination": "loc.jupiter", "method": "mthd.portal"}
+		}
+	},
+	"loc.luna": {
+		"name": "Luna",
+		"description": "This is the best view of Terra",
+		"routes": {
+			"south": {"destination": "loc.terra", "method": "mthd.rocket"},
+			"east": {"destination": "loc.mars", "method":"mthd.rocket"}
+		}
+	},
+	"loc.jupiter": {
+		"name": "Jupiter",
+		"description": "Since Jupiter is a gas giant, you can only observe it from the station in orbit",
+		"routes": {
+			"north": {"destination":"loc.saturnus", "method":"mthd.rocket"},
+			"east": {"destination": "loc.venus", "method":"mthd.portal"},
+			"south": {"destination": "loc.mars", "method":"mthd.rocket"}
+		}
+	},
+	"loc.mercurius": {
+		"name": "Mercurius",
+		"description" : "The Land Base is constantly moving to remain in the habitable area and is fully solar powered",
+		"routes": {
+			"north": {"destination": "loc.mars", "method": "mthd.rocket"},
+			"east": {"destination": "loc.pluto", "method": "mthd.portal"}
+		}
+	},
+	"loc.saturnus": {
+		"name": "Saturnus",
+		"description": "You are in a space station orbiting Saturn from afar",
+		"routes": {
+			"north": {"destination": "loc.uranus", "method": "mthd.rocket"},
+			"south": {"destination": "loc.jupiter", "method": "mthd.rocket"}
+		}
+	},
+	"loc.uranus": {
+		"name": "Uranus",
+		"description": "The icy giant reflects a lot of sunlight toward the space station",
+		"routes": {
+			"north": {"destination": "loc.neptunus", "method": "mthd.portal"},
+			"south": {"destination": "loc.saturnus", "method": "mthd.portal"}
+		}
+	},
+	"loc.neptunus": {
+		"name": "Neptunus",
+		"description": "The underground base is powered by the grueling winds on the surface; everything is cold and dark here",
+		"routes": {
+			"south": {"destination": "loc.uranus", "method":"mthd.portal"}
+		}
+	},
+	"loc.pluto": {
+		"name": "Pluto",
+		"description": "The local population has been advocating for their independence for a full Plutonian year now",
+		"routes": {
+			"west": {"destination": "loc.mercurius", "method": "mthd.portal"}
+		}
+	}
+}
