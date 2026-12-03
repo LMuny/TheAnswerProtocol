@@ -5,69 +5,110 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"slices"
 	"strings"
+	"sync"
 )
 
-func ft_connection(conn net.Conn, users *[]string) {
+// Player structure, with player datas.
+type Player struct {
+	name     string
+	position string
+	items    []string
+	conn     net.Conn
+}
+
+// Server structure, with player map and mutex.
+type Server struct {
+	mutex   sync.Mutex
+	players map[string]*Player
+}
+
+// Check if a player already exist. If not, add it to server struct.
+func (s *Server) ft_addPlayer(p *Player) bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	name := strings.ToLower(p.name)
+	if _, pres := s.players[name]; pres {
+		return false
+	} else {
+		s.players[name] = p
+		return true
+	}
+}
+
+// Delete the user from the server struct (e.g. if leaving).
+func (s *Server) ft_removePlayer(p *Player) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	name := strings.ToLower(p.name)
+	delete(s.players, name)
+}
+
+func (s *Server) ft_connection(conn net.Conn) {
 	defer conn.Close()
 
 	// First message when someone try to connect the server
 	conn.Write([]byte("OK hello proto=1\n"))
 
-	USER_NAME := ""
+	var player *Player
+
+	defer func() {
+		if player != nil {
+			s.ft_removePlayer(player)
+		}
+	}()
+
 	reader := bufio.NewScanner(conn)
 
-	// Attend le connect utilisateur
-	for (USER_NAME == "") && (reader.Scan()) {
-		line := reader.Text()
-		line = strings.TrimSpace(line)
-		value := strings.Split(line, " ")
-		command := value[0]
-		arg := strings.Join(value[1:], " ")
-
-		switch {
-		case command == "CONNECT":
-			if arg != "" {
-				USER_NAME = strings.ToLower(arg)
-				if slices.Contains(*users, USER_NAME) {
-					conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
-				} else {
-					USER_NAME = strings.ToLower(arg)
-					*users = append(*users, USER_NAME)
-					conn.Write([]byte("OK connected\n"))
-				}
-			} else {
-				conn.Write([]byte("MUST BE CONNECTED: use 'CONNECT <username>'\n"))
-			}
-		default:
-			conn.Write([]byte("MUST BE CONNECTED: use 'CONNECT <username>'\n"))
-		}
-	}
-
-	// Check errors
-	err := reader.Err()
-	if err != nil {
-		fmt.Print("[STDERR]: ", err)
-	}
-
+	// Wait the text from the client.
 	for reader.Scan() {
 		line := reader.Text()
 		line = strings.TrimSpace(line)
-		// value := strings.Split(line, " ")
-		// command := value[0]
-		// arg := strings.Join(value[1:], " ")
+		value := strings.Split(line, " ")
 
+		command := strings.ToUpper(value[0])
+		arg := strings.Join(value[1:], " ")
+
+		// if the player are not already connected.
+		if player == nil {
+			if command != "CONNECT" || arg == "" {
+				conn.Write([]byte("MUST BE CONNECTED: use 'CONNECT <username>'\n"))
+				continue
+			}
+			p := Player{name: arg, conn: conn}
+			if s.ft_addPlayer(&p) == false {
+				conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
+				continue
+			}
+			player = &p
+			conn.Write([]byte("OK connected\n"))
+			continue
+		}
+
+		switch {
+		case command == "QUIT":
+			conn.Write([]byte("OK disconnected\n"))
+			return
+		default:
+			conn.Write([]byte("ERR UNKNOW COMMAND\n"))
+		}
 	}
 
+	// if they are an error when checking the client entry.
+	err := reader.Err()
+	if err != nil {
+		fmt.Print(err)
+	}
 }
 
 func main() {
 	// Launch server with 'go run server.go'
 	// Join with 'nc localhost 8080'
 
-	// Create an empty list of users
-	var users []string
+	// Create a server, for take all the future infos.
+	server := &Server{players: make(map[string]*Player)}
 
 	// Infinite loop, accept all the connections
 	listener, err := net.Listen("tcp", ":8080")
@@ -81,6 +122,6 @@ func main() {
 		if err != nil {
 			continue
 		}
-		go ft_connection(conn, &users)
+		go server.ft_connection(conn)
 	}
 }
