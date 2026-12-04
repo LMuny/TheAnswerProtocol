@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 )
 
@@ -28,4 +29,16 @@ func LoadWorld(path string) (map[string]Planet, error) {
 		return nil, err
 	}
 	return planets, err
+}
+
+func ValidateWorld(planets map[string]Planet) error {
+	for id, planet := range planets {
+		for dir, routes := range planet.Routes {
+			_, ok := planets[routes.Destination]
+			if !ok {
+				return fmt.Errorf("planet %s: the %s route leads to %s which doesnt exist", id, dir, routes.Destination)
+			}
+		}
+	}
+	return nil
 }
