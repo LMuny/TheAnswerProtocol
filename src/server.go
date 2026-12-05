@@ -19,8 +19,9 @@ type Player struct {
 
 // Server structure, with player map and mutex.
 type Server struct {
-	mutex   sync.Mutex
-	players map[string]*Player
+	mutex      sync.Mutex
+	players    map[string]*Player
+	server_map map[string]Planet
 }
 
 // Check if a player already exist. If not, add it to server struct.
@@ -74,7 +75,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 		// if the player are not already connected.
 		if player == nil {
 			if command != "CONNECT" || arg == "" {
-				conn.Write([]byte("MUST BE CONNECTED: use 'CONNECT <username>'\n"))
+				conn.Write([]byte("ERR 102 NOT_CONNECTED\n"))
 				continue
 			}
 			p := Player{name: arg, conn: conn}
@@ -89,10 +90,14 @@ func (s *Server) ft_connection(conn net.Conn) {
 
 		switch {
 		case command == "QUIT":
-			conn.Write([]byte("OK disconnected\n"))
+			conn.Write([]byte("OK bye\n"))
 			return
+		case command == "WHO":
+			command_WHO(s, conn)
+		case command == "CHAT":
+			command_CHAT(s, arg, player.name)
 		default:
-			conn.Write([]byte("ERR UNKNOW COMMAND\n"))
+			conn.Write([]byte("ERR 404 UNKNOW_COMMAND\n"))
 		}
 	}
 
@@ -107,8 +112,14 @@ func main() {
 	// Launch server with 'go run server.go'
 	// Join with 'nc localhost 8080'
 
+	// Take all the value of the map
+	map_value, err := LoadWorld("world.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	// Create a server, for take all the future infos.
-	server := &Server{players: make(map[string]*Player)}
+	server := &Server{players: make(map[string]*Player), server_map: map_value}
 
 	// Infinite loop, accept all the connections
 	listener, err := net.Listen("tcp", ":8080")
