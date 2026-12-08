@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -12,6 +13,7 @@ import (
 // Player structure, with player datas.
 type Player struct {
 	name     string
+	HP       int
 	position string
 	items    []string
 	conn     net.Conn
@@ -22,6 +24,7 @@ type Server struct {
 	mutex      sync.Mutex
 	players    map[string]*Player
 	server_map map[string]Planet
+	groups     map[string][]*Player
 }
 
 // Check if a player already exist. If not, add it to server struct.
@@ -57,6 +60,11 @@ func (s *Server) ft_connection(conn net.Conn) {
 
 	defer func() {
 		if player != nil {
+			for key := range s.groups {
+				if slices.Contains(s.groups[key], player) == true {
+					command_GROUP_LEAVE(s, player)
+				}
+			}
 			s.ft_removePlayer(player)
 		}
 	}()
@@ -67,10 +75,10 @@ func (s *Server) ft_connection(conn net.Conn) {
 	for reader.Scan() {
 		line := reader.Text()
 		line = strings.TrimSpace(line)
-		value := strings.Split(line, " ")
+		arg_split := strings.Split(line, " ")
 
-		command := strings.ToUpper(value[0])
-		arg := strings.Join(value[1:], " ")
+		command := strings.ToUpper(arg_split[0])
+		arg := strings.Join(arg_split[1:], " ")
 
 		// if the player are not already connected.
 		if player == nil {
@@ -78,7 +86,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 				conn.Write([]byte("ERR 102 NOT_CONNECTED\n"))
 				continue
 			}
-			p := Player{name: arg, conn: conn}
+			p := Player{name: arg, conn: conn, HP: 100, position: "loc.terra"}
 			if s.ft_addPlayer(&p) == false {
 				conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
 				continue
@@ -89,13 +97,42 @@ func (s *Server) ft_connection(conn net.Conn) {
 		}
 
 		switch {
+		// Command QUIT
 		case command == "QUIT":
 			conn.Write([]byte("OK bye\n"))
 			return
+
+		// Command WHO
 		case command == "WHO":
 			command_WHO(s, conn)
+
+		// Command CHAT
 		case command == "CHAT":
 			command_CHAT(s, arg, player.name)
+
+		// Command GROUP
+		case command == "GROUP":
+			if len(arg_split) < 2 {
+				conn.Write([]byte("ERR 101 BAD_ARGUMENTS - Must be CREATE, INVITE, JOIN, LEAVE\n"))
+				continue
+			}
+			switch strings.ToUpper(arg_split[1]) {
+			case "CREATE":
+				command_GROUP_CREATE(s, player, arg_split)
+			case "LEAVE":
+				command_GROUP_LEAVE(s, player)
+			case "INVITE":
+				command_GROUP_INVITE(s, player, arg_split)
+			case "JOIN":
+				command_GROUP_JOIN(s, player, arg_split)
+			// A ENLEVER !!!!!!
+			case "STATUS":
+				fmt.Print(s.groups)
+			default:
+				conn.Write([]byte("ERR 101 BAD_ARGUMENTS - Must be CREATE, INVITE, JOIN, LEAVE\n"))
+			}
+
+		// Command not available
 		default:
 			conn.Write([]byte("ERR 404 UNKNOW_COMMAND\n"))
 		}
@@ -119,7 +156,8 @@ func main() {
 	}
 
 	// Create a server, for take all the future infos.
-	server := &Server{players: make(map[string]*Player), server_map: map_value}
+	server := &Server{players: make(map[string]*Player), server_map: map_value, groups: make(map[string][]*Player)}
+	fmt.Print()
 
 	// Infinite loop, accept all the connections
 	listener, err := net.Listen("tcp", ":8080")

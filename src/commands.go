@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 )
 
@@ -13,7 +14,7 @@ func command_WHO(s *Server, conn net.Conn) {
 	for key := range s.players {
 		player_list = append(player_list, key)
 	}
-	output := fmt.Sprintf("OK players= %s\n", player_list)
+	output := fmt.Sprintf("OK players=%s\n", player_list)
 	conn.Write([]byte(output))
 }
 
@@ -40,4 +41,132 @@ func command_CHAT(s *Server, arg string, name string) {
 			s.players[name].conn.Write([]byte("ERR 407 INVALID_SCOPE\n"))
 		}
 	}
+}
+
+// Create a group with the player's name
+func command_GROUP_CREATE(s *Server, player *Player, arg []string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	// Check the group name
+	if len(arg) < 3 {
+		player.conn.Write([]byte("ERR 408 INVALID_GROUP_NAME\n"))
+		return
+	}
+	group_name := strings.Join(arg[2:], " ")
+	for key := range s.groups {
+		if group_name == key {
+			player.conn.Write([]byte("ERR 409 GROUP_NAME_NOT_AVAILABLE\n"))
+			return
+		}
+	}
+
+	// Check if the user is already in a group
+	for key := range s.groups {
+		for _, p := range s.groups[key] {
+			if player == p {
+				player.conn.Write([]byte("ERR 402 ALREADY_IN_GROUP\n"))
+				return
+			}
+		}
+	}
+	s.groups[group_name] = append(s.groups[group_name], player)
+	player.conn.Write([]byte("OK group=" + group_name + "\n"))
+}
+
+// Leave the player group
+func command_GROUP_LEAVE(s *Server, player *Player) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	for key := range s.groups {
+		for i, p := range s.groups[key] {
+			if p == player {
+				s.groups[key] = slices.Delete(s.groups[key], i, i+1)
+
+				// Delete the group if empty.
+				if len(s.groups[key]) == 0 {
+					delete(s.groups, key)
+				} else {
+					for _, p := range s.groups[key] {
+						p.conn.Write([]byte("EVT GROUP LEAVE " + player.name + "\n"))
+					}
+				}
+				player.conn.Write([]byte("OK\n"))
+				return
+			}
+		}
+	}
+	player.conn.Write([]byte("ERR 401 NOT_IN_GROUP\n"))
+}
+
+// Send a group invitation message to a player
+func command_GROUP_INVITE(s *Server, player *Player, arg []string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	group_name := ""
+	// Check if the host are in a group.
+	player_in_group := false
+	for key := range s.groups {
+		if slices.Contains(s.groups[key], player) == true {
+			player_in_group = true
+			group_name = key
+		}
+	}
+	if player_in_group == false {
+		player.conn.Write([]byte("ERR 401 NOT_IN_GROUP\n"))
+		return
+	}
+
+	// Check if the args are correct.
+	if len(arg) < 3 {
+		player.conn.Write([]byte("ERR 101 BAD_ARGUMENTS - Must be GROUP INVITE <Player>\n"))
+		return
+	}
+	invited_player_name := strings.Join(arg[2:], " ")
+
+	// Check if the player exist
+	for p_key := range s.players {
+		if p_key == invited_player_name {
+			// FAIRE EVT ICI
+			s.players[invited_player_name].conn.Write([]byte("EVT GROUP INVITE " + group_name + "\n"))
+			player.conn.Write([]byte("OK\n"))
+			return
+		}
+	}
+	player.conn.Write([]byte("ERR 404 PLAYER_NOT_FOUND\n"))
+}
+
+func command_GROUP_JOIN(s *Server, player *Player, arg []string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	// Check if the player are in a group.
+	for key := range s.groups {
+		if slices.Contains(s.groups[key], player) == true {
+			player.conn.Write([]byte("ERR 402 ALREADY_IN_GROUP\n"))
+			return
+		}
+	}
+
+	// Check if the args are correct.
+	if len(arg) < 3 {
+		player.conn.Write([]byte("ERR 101 BAD_ARGUMENTS - Must be GROUP JOIN <Group name>\n"))
+		return
+	}
+	group_name := strings.Join(arg[2:], " ")
+
+	// Check if the group exist, and send all events messages.
+	for key := range s.groups {
+		if key == group_name {
+			for _, p := range s.groups[key] {
+				p.conn.Write([]byte("EVT GROUP JOIN " + player.name + "\n"))
+			}
+			s.groups[key] = append(s.groups[key], player)
+			player.conn.Write([]byte("OK group=" + group_name + "\n"))
+			return
+		}
+	}
+	player.conn.Write([]byte("ERR 404 GROUP_NOT_FOUND\n"))
 }
