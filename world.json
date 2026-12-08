@@ -12,7 +12,8 @@
 			"items": [
 				"item.navDesk",
 				"item.regenPod"
-			]
+			],
+			"NPCList": ["npc.junoPell"]
 		},
 		"loc.mars": {
 			"name": "Mars",
@@ -26,7 +27,8 @@
 			"items": [
 				"item.navDesk",
 				"item.crate"
-			]
+			],
+			"NPCList": ["npc.customsOfficer"]
 		},
 		"loc.venus": {
 			"name": "Venus",
@@ -49,7 +51,8 @@
 			},
 			"items": [
 				"item.navDesk"
-			]
+			],
+			"NPCList": ["npc.ezraVale"]
 		},
 		"loc.jupiter": {
 			"name": "Jupiter",
@@ -73,7 +76,8 @@
 			},
 			"items" : [
 				"item.navDesk"
-			]
+			],
+			"NPCList": ["npc.tamsin"]
 		},
 		"loc.saturnus": {
 			"name": "Saturnus",
@@ -84,7 +88,8 @@
 			},
 			"items" : [
 				"item.navDesk"
-			]
+			],
+			"NPCList": ["npc.hermit"]
 		},
 		"loc.uranus": {
 			"name": "Uranus",
@@ -105,7 +110,8 @@
 			},
 			"items" : [
 				"item.navDesk"
-			]
+			],
+			"NPCList": ["npc.rook"]
 		},
 		"loc.pluto": {
 			"name": "Pluto",
@@ -115,7 +121,8 @@
 			},
 			"items" : [
 				"item.navDesk"
-			]
+			],
+			"NPCList": ["npc.kael"]
 		}
 	},
 	"items": {
@@ -174,6 +181,74 @@
 			"itemEffect": [
 				{ "effectKind": "quest2", "effectValue": 0 }
 			]
+		}
+	},
+	"npcs": {
+		"npc.junoPell": {
+			"npcName": "Juno Pell",
+			"npcDescription": "A smuggler with a cheap smile and expensive debts.",
+			"npcRole": "questGiver",
+			"npcSpeech": {
+				"default": "Keep your voice down. Walls have ears on Terra.",
+				"questStart": "Martian customs grabbed my crate. Get it back and bring it to my buyer on Luna. No questions asked.",
+				"questDone": "Sabotage? I just move boxes, friend. Keep the cutter, and keep my name out of it."
+			}
+		},
+		"npc.customsOfficer": {
+			"npcName": "Customs Officer",
+			"npcDescription": "A tired Martian officer buried under paperwork.",
+			"npcRole": "dialogue",
+			"npcSpeech": {
+				"default": "Every crate to Luna gets flagged this week. Orders from above."
+			}
+		},
+		"npc.ezraVale": {
+			"npcName": "Ezra Vale",
+			"npcDescription": "A nervous buyer who checks the door every few seconds.",
+			"npcRole": "questGiver",
+			"npcSpeech": {
+				"default": "You're not who I was expecting.",
+				"questStart": "Open it. Here, in front of me.",
+				"questDone": "This isn't smuggling, it's sabotage. Whoever drew this fled to Neptune."
+			}
+		},
+		"npc.hermit": {
+			"npcName": "Old Hermit",
+			"npcDescription": "A station hermit who has watched Saturn's rings for decades.",
+			"npcRole": "dialogue",
+			"npcSpeech": {
+				"default": "Pluto wanted freedom. Kael wanted Pluto. Not the same thing."
+			}
+		},
+		"npc.tamsin": {
+			"npcName": "Engineer Tamsin",
+			"npcDescription": "The engineer in charge of the broken portal.",
+			"npcRole": "questGiver",
+			"npcSpeech": {
+				"default": "Without the coil, this gate is just very expensive scrap.",
+				"questStart": "Someone ripped the coil out of the gate. Find it and I can bring the portal back online.",
+				"questDone": "The gate is humming again. Pluto is one step away. Good luck."
+			}
+		},
+		"npc.rook": {
+			"npcName": "Rook",
+			"npcDescription": "The saboteur, hiding in the dark underground base.",
+			"npcRole": "enemy",
+			"npcHP": 40,
+			"npcSpeech": {
+				"default": "You followed the plans all the way here? Bad idea.",
+				"defeated": "Take the coil... it won't save you from Kael."
+			}
+		},
+		"npc.kael": {
+			"npcName": "Overseer Kael",
+			"npcDescription": "A former officer who seized Pluto's base.",
+			"npcRole": "enemy",
+			"npcHP": 120,
+			"npcSpeech": {
+				"default": "Pluto is mine. The gate should have stayed broken.",
+				"defeated": "This... changes nothing. Pluto will remember me."
+			}
 		}
 	}
 }

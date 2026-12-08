@@ -16,11 +16,7 @@ type Planet struct {
 	Description string           `json:"description"`
 	Routes      map[string]Route `json:"routes"`
 	ItemList    []string         `json:"items"`
-}
-
-type World struct {
-	Planets map[string]Planet `json:"planets"`
-	Items   map[string]Item   `json:"items"`
+	NPCList     []string         `json:"NPCList"`
 }
 
 type Effect struct {
@@ -33,6 +29,20 @@ type Item struct {
 	Description string   `json:"itemDesc"`
 	Obtainable  bool     `json:"obtainable"`
 	ItemEffect  []Effect `json:"itemEffect"`
+}
+
+type NPC struct {
+	Name        string            `json:"npcName"`
+	Description string            `json:"npcDescription"`
+	Role        string            `json:"npcRole"`
+	Speech      map[string]string `json:"npcSpeech"`
+	HP          int               `json:"npcHP"`
+}
+
+type World struct {
+	Planets map[string]Planet `json:"planets"`
+	Items   map[string]Item   `json:"items"`
+	NPCs    map[string]NPC    `json:"npcs"`
 }
 
 func LoadWorld(path string) (World, error) {
@@ -60,6 +70,12 @@ func ValidateWorld(world World) error {
 			_, ok := world.Items[name]
 			if !ok {
 				return fmt.Errorf("planet %s: item %s doesn't exist", id, name)
+			}
+		}
+		for _, name := range planet.NPCList {
+			_, ok := world.NPCs[name]
+			if !ok {
+				return fmt.Errorf("planet %s: npc %s doesn't exist", id, name)
 			}
 		}
 	}
