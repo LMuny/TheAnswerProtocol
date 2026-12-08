@@ -56,6 +56,12 @@ func ValidateWorld(world World) error {
 				return fmt.Errorf("planet %s: the %s route leads to %s which doesnt exist", id, dir, routes.Destination)
 			}
 		}
+		for _, name := range planet.ItemList {
+			_, ok := world.Items[name]
+			if !ok {
+				return fmt.Errorf("planet %s: item %s doesn't exist", id, name)
+			}
+		}
 	}
 	return nil
 }
