@@ -161,7 +161,7 @@
 		},
 		"item.crate": {
 			"itemName": "Sealed Crate",
-			"itemDesc": "Whats in th box?!",
+			"itemDesc": "What's in th box?!",
 			"obtainable": true,
 			"itemEffect": [
 				{ "effectKind": "quest1", "effectValue": 0 }
