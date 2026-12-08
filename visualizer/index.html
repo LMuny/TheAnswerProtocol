@@ -65,6 +65,10 @@
   #info li.item .top { display: flex; justify-content: space-between; gap: 6px; }
   #info li.item .idesc { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
   #info li.item .fx { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .tag.enemy { color: var(--missing); background: rgba(255,93,115,.12); }
+  .tag.quest { color: #ffd76a; background: rgba(255,215,106,.12); }
+  #info li.item .speech { margin-top: 4px; font-size: 11.5px; color: #c4c9dc; }
+  #info li.item .speech b { color: var(--muted); font-weight: 600; font-family: ui-monospace, monospace; font-size: 10.5px; }
   #warn { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   #warn li { font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: rgba(255,93,115,.08); border-left: 3px solid var(--missing); }
   #warn li.ok { background: rgba(95,255,170,.07); border-color: #5fffaa; }
@@ -163,7 +167,7 @@ const PALETTE = [['#7fd4ff','#2a6fd6'],['#ff9a6b','#b8402a'],['#ffd27a','#c27a1e
                  ['#e6b98a','#8a5a33'],['#b7f0d8','#2f8f78'],['#f0d9a0','#a58440'],['#9ef0ff','#2f8fb0'],['#8aa2ff','#2b3fb0'],['#ff9ad5','#a83b7d']];
 const $ = id => document.getElementById(id);
 const svg = $('svg');
-let world = {}, items = {}, nodes = {}, edges = [], selected = null;
+let world = {}, items = {}, npcs = {}, nodes = {}, edges = [], selected = null;
 
 const el = (tag, attrs = {}, parent) => {
   const e = document.createElementNS(NS, tag);
@@ -212,7 +216,7 @@ function visualize() {
 
 function build(data) {
   // new format: { planets: {...}, items: {...} } — old format: planets at the top level
-  world = data.planets || data; items = data.items || {}; nodes = {}; edges = []; selected = null;
+  world = data.planets || data; items = data.items || {}; npcs = data.npcs || {}; nodes = {}; edges = []; selected = null;
   $('empty').style.display = 'none';
   const ids = Object.keys(world);
   for (const id of ids) {
@@ -245,6 +249,10 @@ function build(data) {
   const where = {};
   ids.forEach(id => ((world[id] && world[id].items) || []).forEach(it => (where[it] = where[it] || []).push(id)));
   Object.keys(where).filter(it => !(it in items)).forEach(it => add(`item <b>${esc(it)}</b> isn't defined (on ${esc(where[it].join(', '))})`));
+  const npcWhere = {};
+  ids.forEach(id => ((world[id] && world[id].NPCList) || []).forEach(n => (npcWhere[n] = npcWhere[n] || []).push(id)));
+  Object.keys(npcWhere).filter(n => !(n in npcs)).forEach(n => add(`npc <b>${esc(n)}</b> isn't defined (on ${esc(npcWhere[n].join(', '))})`));
+  Object.keys(npcs).filter(n => !(n in npcWhere)).forEach(n => add(`npc <b>${esc(n)}</b> isn't placed on any planet`));
   Object.keys(where).filter(it => items[it] && items[it].obtainable && where[it].length > 1)
     .forEach(it => add(`obtainable item <b>${esc(it)}</b> is on several planets (${esc(where[it].join(', '))})`));
   const inbound = new Set(edges.map(e => e.to));
@@ -459,7 +467,22 @@ function renderInfo() {
     <div class="desc">${esc(w.description || (selected in world ? 'No description.' : 'Not defined in world.json.'))}</div>
     <h2>Outgoing</h2><ul>${out || '<li style="color:var(--muted)">none</li>'}</ul>
     <h2>Incoming</h2><ul>${inc || '<li style="color:var(--muted)">none</li>'}</ul>
-    <h2>Items</h2><ul>${itemRows(w.items) || '<li style="color:var(--muted)">none</li>'}</ul>`;
+    <h2>Items</h2><ul>${itemRows(w.items) || '<li style="color:var(--muted)">none</li>'}</ul>
+    <h2>NPCs</h2><ul>${npcRows(w.NPCList) || '<li style="color:var(--muted)">none</li>'}</ul>`;
+}
+
+function npcRows(list) {
+  return (list || []).map(id => {
+    const n = npcs[id];
+    if (!n) return `<li class="item"><div class="top"><span>${esc(id)}</span><span class="tag missing">undefined</span></div></li>`;
+    const role = n.npcRole || '?';
+    const cls = role === 'enemy' ? 'enemy' : role === 'questGiver' ? 'quest' : '';
+    const speech = Object.entries(n.npcSpeech || {}).map(([k, v]) => `<div class="speech"><b>${esc(k)}</b> “${esc(v)}”</div>`).join('');
+    return `<li class="item"><div class="top"><span><b>${esc(n.npcName || id)}</b> <span style="color:var(--muted)">${esc(id)}</span></span>
+      <span class="tag ${cls}">${esc(role)}${n.npcHP ? ' · ' + esc(n.npcHP) + ' HP' : ''}</span></div>
+      ${n.npcDescription ? `<div class="idesc">${esc(n.npcDescription)}</div>` : ''}
+      ${speech}</li>`;
+  }).join('');
 }
 
 function itemRows(list) {
