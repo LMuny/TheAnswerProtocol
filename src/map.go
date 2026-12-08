@@ -18,23 +18,40 @@ type Planet struct {
 	ItemList    []string         `json:"items"`
 }
 
-func LoadWorld(path string) (map[string]Planet, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	var planets map[string]Planet
-	err = json.Unmarshal(data, &planets)
-	if err != nil {
-		return nil, err
-	}
-	return planets, err
+type World struct {
+	Planets map[string]Planet `json:"planets"`
+	Items   map[string]Item   `json:"items"`
 }
 
-func ValidateWorld(planets map[string]Planet) error {
-	for id, planet := range planets {
+type Effect struct {
+	Kind  string `json:"effectKind"`
+	Value int    `json:"effectValue"`
+}
+
+type Item struct {
+	Name        string   `json:"itemName"`
+	Description string   `json:"itemDesc"`
+	Obtainable  bool     `json:"obtainable"`
+	ItemEffect  []Effect `json:"itemEffect"`
+}
+
+func LoadWorld(path string) (World, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return World{}, err
+	}
+	var world World
+	err = json.Unmarshal(data, &world)
+	if err != nil {
+		return World{}, err
+	}
+	return world, err
+}
+
+func ValidateWorld(world World) error {
+	for id, planet := range world.Planets {
 		for dir, routes := range planet.Routes {
-			_, ok := planets[routes.Destination]
+			_, ok := world.Planets[routes.Destination]
 			if !ok {
 				return fmt.Errorf("planet %s: the %s route leads to %s which doesnt exist", id, dir, routes.Destination)
 			}

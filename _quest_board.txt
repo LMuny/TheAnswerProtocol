@@ -1,0 +1,70 @@
+THE SILENT GATE
+===============
+
+Pitch
+-----
+Depuis un an, Pluto réclame son indépendance. Un ancien officier, Overseer Kael,
+a profité du chaos pour prendre le contrôle de la base de Pluto. Pour que personne
+ne vienne l'en déloger, un complice a saboté le seul portail qui y mène : celui de
+Mercurius.
+
+Le joueur commence sur Terra avec un Medical Kit.
+
+
+Quête 1 : Customs Trouble  (aller chercher puis livrer)
+-------------------------------------------------------
+- Terra : Juno Pell, une contrebandière (donneuse de quêtes)
+    "Martian customs grabbed my crate. Get it back and bring it to my buyer on Luna.
+     No questions asked."
+- Mars : le joueur récupère la Sealed Crate à la douane.
+- Luna : l'acheteur, Ezra Vale, ouvre la caisse devant le joueur. Dedans, des
+  plans du portail de Mercurius, annotés de la main d'un saboteur.
+    "This isn't smuggling, it's sabotage. Whoever drew this fled to Neptune."
+  La quête 1 révèle l'intrigue et le but final.
+- Récompense : Plasma Cutter
+
+
+Quête 2 : The Saboteur  (vaincre un ennemi)
+-------------------------------------------
+- Neptunus : Rook (ennemi, ~40 PV) se cache dans la base souterraine.
+- Une fois vaincu, il lâche la Portal Coil, la pièce arrachée au portail.
+
+
+Quête 3 : The Silent Gate  (livrer puis vaincre le boss)
+--------------------------------------------------------
+- Mercurius : Engineer Tamsin (dialogue) garde le portail en panne.
+    "Without the coil, this gate is just very expensive scrap."
+- Le joueur lui apporte la Portal Coil : la route Mercurius -> Pluto s'ouvre.
+- Pluto : combat final contre Overseer Kael (boss, ~120 PV).
+- FIN
+
+
+PNJ de dialogue (ambiance et indices)
+-------------------------------------
+- Mars : un douanier fatigué. "Every crate to Luna gets flagged this week. Orders from above."
+- Saturnus : un ermite de la station, qui raconte l'histoire de l'indépendance de Pluto.
+- Mercurius : Engineer Tamsin (voir quête 3)
+
+
+Objets
+------
+ID                  Nom              Ramassable  Effet       Lieu de départ
+item.medkit         Medical Kit      oui         heal 25     inventaire de départ
+item.crate          Sealed Crate     oui         aucun       Mars (objet de quête)
+item.plasmacutter   Plasma Cutter    oui         damage 10   récompense de la quête 1
+item.portalcoil     Portal Coil      oui         aucun       lâché par Rook (objet de quête)
+item.reactor        Solar Reactor    non         aucun       Mercurius (décor)
+
+
+Exigences du sujet
+------------------
+- 3 quêtes (2 minimum)
+- 3 rôles de PNJ : dialogue (douanier, ermite, Tamsin), donneur de quête (Juno Pell),
+  ennemi (Rook, Kael)
+- 5 objets (4 minimum), dont 4 ramassables (2 minimum)
+
+
+À faire dans le code (plus tard)
+--------------------------------
+- Route verrouillée : Mercurius -> Pluto doit rester fermée tant que le portail
+  n'est pas réparé. Il faudra un champ en plus dans Route.
