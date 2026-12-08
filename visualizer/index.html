@@ -60,6 +60,11 @@
   .tag { font-size: 10.5px; padding: 1px 7px; border-radius: 20px; background: rgba(255,255,255,.07); color: var(--muted); white-space: nowrap; }
   .tag.one { color: var(--one); background: rgba(255,176,79,.12); }
   .tag.missing { color: var(--missing); background: rgba(255,93,115,.12); }
+  .tag.ok { color: #5fffaa; background: rgba(95,255,170,.1); }
+  #info li.item { flex-direction: column; align-items: stretch; }
+  #info li.item .top { display: flex; justify-content: space-between; gap: 6px; }
+  #info li.item .idesc { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  #info li.item .fx { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   #warn { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   #warn li { font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: rgba(255,93,115,.08); border-left: 3px solid var(--missing); }
   #warn li.ok { background: rgba(95,255,170,.07); border-color: #5fffaa; }
@@ -103,7 +108,7 @@
 
   <div class="card">
     <h2>world.json</h2>
-    <textarea id="input" spellcheck="false" placeholder='{ "loc.terra": { "name": "Terra", "routes": { ... } } }'></textarea>
+    <textarea id="input" spellcheck="false" placeholder='{ "planets": { "loc.terra": { ... } }, "items": { "item.x": { ... } } }'></textarea>
     <div class="row">
       <button id="go">Visualize</button>
       <button class="ghost" id="relayout" title="Reset layout">↺ Layout</button>
@@ -158,7 +163,7 @@ const PALETTE = [['#7fd4ff','#2a6fd6'],['#ff9a6b','#b8402a'],['#ffd27a','#c27a1e
                  ['#e6b98a','#8a5a33'],['#b7f0d8','#2f8f78'],['#f0d9a0','#a58440'],['#9ef0ff','#2f8fb0'],['#8aa2ff','#2b3fb0'],['#ff9ad5','#a83b7d']];
 const $ = id => document.getElementById(id);
 const svg = $('svg');
-let world = {}, nodes = {}, edges = [], selected = null;
+let world = {}, items = {}, nodes = {}, edges = [], selected = null;
 
 const el = (tag, attrs = {}, parent) => {
   const e = document.createElementNS(NS, tag);
@@ -206,7 +211,8 @@ function visualize() {
 }
 
 function build(data) {
-  world = data; nodes = {}; edges = []; selected = null;
+  // new format: { planets: {...}, items: {...} } — old format: planets at the top level
+  world = data.planets || data; items = data.items || {}; nodes = {}; edges = []; selected = null;
   $('empty').style.display = 'none';
   const ids = Object.keys(world);
   for (const id of ids) {
@@ -236,6 +242,11 @@ function build(data) {
   const add = (t, ok) => { const li = document.createElement('li'); li.innerHTML = t; if (ok) li.className = 'ok'; warn.appendChild(li); };
   unknown.forEach(u => add(`<b>${esc(u)}</b> is a destination but isn't defined (from ${esc(edges.filter(e => e.to === u).map(e => e.from).join(', '))})`));
   ids.filter(id => !world[id] || !world[id].name).forEach(id => add(`<b>${esc(id)}</b> has no data`));
+  const where = {};
+  ids.forEach(id => ((world[id] && world[id].items) || []).forEach(it => (where[it] = where[it] || []).push(id)));
+  Object.keys(where).filter(it => !(it in items)).forEach(it => add(`item <b>${esc(it)}</b> isn't defined (on ${esc(where[it].join(', '))})`));
+  Object.keys(where).filter(it => items[it] && items[it].obtainable && where[it].length > 1)
+    .forEach(it => add(`obtainable item <b>${esc(it)}</b> is on several planets (${esc(where[it].join(', '))})`));
   const inbound = new Set(edges.map(e => e.to));
   ids.filter(id => !inbound.has(id)).forEach(id => add(`<b>${esc(id)}</b> is unreachable (no incoming routes)`));
   if (!warn.children.length) add('All good — no issues found.', true);
@@ -447,7 +458,21 @@ function renderInfo() {
   info.innerHTML = `<div class="name">${esc(w.name || selected)}</div><div class="id">${esc(selected)}</div>
     <div class="desc">${esc(w.description || (selected in world ? 'No description.' : 'Not defined in world.json.'))}</div>
     <h2>Outgoing</h2><ul>${out || '<li style="color:var(--muted)">none</li>'}</ul>
-    <h2>Incoming</h2><ul>${inc || '<li style="color:var(--muted)">none</li>'}</ul>`;
+    <h2>Incoming</h2><ul>${inc || '<li style="color:var(--muted)">none</li>'}</ul>
+    <h2>Items</h2><ul>${itemRows(w.items) || '<li style="color:var(--muted)">none</li>'}</ul>`;
+}
+
+function itemRows(list) {
+  return (list || []).map(id => {
+    const it = items[id];
+    if (!it) return `<li class="item"><div class="top"><span>${esc(id)}</span><span class="tag missing">undefined</span></div></li>`;
+    const fx = (it.itemEffect || []).map(f =>
+      `<span class="tag">${esc(f.effectKind || '?')}${f.effectValue ? ' ' + esc(f.effectValue) : ''}</span>`).join('');
+    return `<li class="item"><div class="top"><span><b>${esc(it.itemName || id)}</b> <span style="color:var(--muted)">${esc(id)}</span></span>
+      <span class="tag ${it.obtainable ? 'ok' : ''}">${it.obtainable ? 'obtainable' : 'fixed'}</span></div>
+      ${it.itemDesc ? `<div class="idesc">${esc(it.itemDesc)}</div>` : ''}
+      ${fx ? `<div class="fx">${fx}</div>` : ''}</li>`;
+  }).join('');
 }
 
 // ---------- wiring ----------
