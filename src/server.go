@@ -109,6 +109,14 @@ func (s *Server) ft_connection(conn net.Conn) {
 		case command == "WHO":
 			command_WHO(s, conn)
 
+		// Command STATUS
+		case command == "STATUS":
+			command_STATUS(s, player)
+
+		// Command ATTACK
+		case command == "ATTACK":
+			command_ATTACK(s, player, arg)
+
 		// Command CHAT
 		case command == "CHAT":
 			command_CHAT(s, arg, player.name)

@@ -61,6 +61,7 @@ func LoadWorld(path string) (World, error) {
 }
 
 func ValidateWorld(world World) error {
+	seen := make(map[string]string)
 	for id, planet := range world.Planets {
 		for dir, routes := range planet.Routes {
 			_, ok := world.Planets[routes.Destination]
@@ -79,6 +80,10 @@ func ValidateWorld(world World) error {
 			if !ok {
 				return fmt.Errorf("planet %s: npc %s doesn't exist", id, name)
 			}
+			if first, dup := seen[name]; dup {
+				return fmt.Errorf("planet %s: npc %s is already placed on %s", id, name, first)
+			}
+			seen[name] = id
 			if world.NPCs[name].Role == "enemy" {
 				if !(world.NPCs[name].HP > 0) {
 					return fmt.Errorf("planet %s: enemy npc %s has HP <= 0", id, name)
