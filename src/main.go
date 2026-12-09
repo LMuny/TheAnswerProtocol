@@ -19,8 +19,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	enemies := make(map[string]*Enemy)
+	for id, npc := range map_value.NPCs {
+		if npc.Role == "enemy" {
+			enemies[id] = &Enemy{HP: npc.HP, alive: true}
+		}
+	}
 	// Create a server, for take all the future infos.
-	server := &Server{players: make(map[string]*Player), server_map: map_value, groups: make(map[string][]*Player)}
+	server := &Server{players: make(map[string]*Player), server_map: map_value, groups: make(map[string][]*Player), enemies: enemies}
 	fmt.Print()
 
 	// Infinite loop, accept all the connections

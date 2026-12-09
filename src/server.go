@@ -12,10 +12,13 @@ import (
 // Player structure, with player datas.
 type Player struct {
 	name     string
+	maxHP    int
 	HP       int
 	position string
 	items    []string
 	conn     net.Conn
+	target   string
+	status   string
 }
 
 // Server structure, with player map and mutex.
@@ -24,6 +27,7 @@ type Server struct {
 	players    map[string]*Player
 	server_map World
 	groups     map[string][]*Player
+	enemies    map[string]*Enemy
 }
 
 // Check if a player already exist. If not, add it to server struct.
@@ -85,7 +89,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 				conn.Write([]byte("ERR 102 NOT_CONNECTED\n"))
 				continue
 			}
-			p := Player{name: arg, conn: conn, HP: 100, position: "loc.terra"}
+			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy"}
 			if s.ft_addPlayer(&p) == false {
 				conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
 				continue
