@@ -37,6 +37,8 @@ type NPC struct {
 	Role        string            `json:"npcRole"`
 	Speech      map[string]string `json:"npcSpeech"`
 	HP          int               `json:"npcHP"`
+	Damages     int               `json:"npcDamages"`
+	Loot        []string          `json:"npcLoot"`
 }
 
 type World struct {
@@ -76,6 +78,30 @@ func ValidateWorld(world World) error {
 			_, ok := world.NPCs[name]
 			if !ok {
 				return fmt.Errorf("planet %s: npc %s doesn't exist", id, name)
+			}
+			if world.NPCs[name].Role == "enemy" {
+				if !(world.NPCs[name].HP > 0) {
+					return fmt.Errorf("planet %s: enemy npc %s has HP <= 0", id, name)
+				}
+				if !(world.NPCs[name].Damages > 0) {
+					return fmt.Errorf("planet %s: enemy npc %s has Damages <= 0", id, name)
+				}
+				for _, loot := range world.NPCs[name].Loot {
+					_, ok := world.Items[loot]
+					if !ok {
+						return fmt.Errorf("planet %s: enemy npc %s drops item %s which doesn't exist", id, name, loot)
+					}
+				}
+			}
+			switch world.NPCs[name].Role {
+			case "enemy":
+				//valid role
+			case "dialogue":
+				//valid role
+			case "questGiver":
+				//valid role
+			default:
+				return fmt.Errorf("planet %s: npc %s has role %s which doesn't exist", id, name, world.NPCs[name].Role)
 			}
 		}
 	}

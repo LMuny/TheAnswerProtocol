@@ -235,6 +235,8 @@
 			"npcDescription": "The saboteur, hiding in the dark underground base.",
 			"npcRole": "enemy",
 			"npcHP": 40,
+			"npcDamages": 6,
+			"npcLoot": ["item.portalCoil"],
 			"npcSpeech": {
 				"default": "You followed the plans all the way here? Bad idea.",
 				"defeated": "Take the coil... it won't save you from Kael."
@@ -245,6 +247,8 @@
 			"npcDescription": "A former officer who seized Pluto's base.",
 			"npcRole": "enemy",
 			"npcHP": 120,
+			"npcDamages": 12,
+			"npcLoot": [],
 			"npcSpeech": {
 				"default": "Pluto is mine. The gate should have stayed broken.",
 				"defeated": "This... changes nothing. Pluto will remember me."
