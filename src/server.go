@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"fmt"
-	"log"
 	"net"
 	"slices"
 	"strings"
@@ -13,18 +12,22 @@ import (
 // Player structure, with player datas.
 type Player struct {
 	name     string
+	maxHP    int
 	HP       int
 	position string
 	items    []string
 	conn     net.Conn
+	target   string
+	status   string
 }
 
 // Server structure, with player map and mutex.
 type Server struct {
 	mutex      sync.Mutex
 	players    map[string]*Player
-	server_map map[string]Planet
+	server_map World
 	groups     map[string][]*Player
+	enemies    map[string]*Enemy
 }
 
 // Check if a player already exist. If not, add it to server struct.
@@ -86,7 +89,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 				conn.Write([]byte("ERR 102 NOT_CONNECTED\n"))
 				continue
 			}
-			p := Player{name: arg, conn: conn, HP: 100, position: "loc.terra"}
+			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy"}
 			if s.ft_addPlayer(&p) == false {
 				conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
 				continue
@@ -105,6 +108,14 @@ func (s *Server) ft_connection(conn net.Conn) {
 		// Command WHO
 		case command == "WHO":
 			command_WHO(s, conn)
+
+		// Command STATUS
+		case command == "STATUS":
+			command_STATUS(s, player)
+
+		// Command ATTACK
+		case command == "ATTACK":
+			command_ATTACK(s, player, arg)
 
 		// Command CHAT
 		case command == "CHAT":
@@ -142,35 +153,5 @@ func (s *Server) ft_connection(conn net.Conn) {
 	err := reader.Err()
 	if err != nil {
 		fmt.Print(err)
-	}
-}
-
-func main() {
-	// Launch server with 'go run server.go'
-	// Join with 'nc localhost 8080'
-
-	// Take all the value of the map
-	map_value, err := LoadWorld("world.json")
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	// Create a server, for take all the future infos.
-	server := &Server{players: make(map[string]*Player), server_map: map_value, groups: make(map[string][]*Player)}
-	fmt.Print()
-
-	// Infinite loop, accept all the connections
-	listener, err := net.Listen("tcp", ":8080")
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer listener.Close()
-
-	for {
-		conn, err := listener.Accept()
-		if err != nil {
-			continue
-		}
-		go server.ft_connection(conn)
 	}
 }

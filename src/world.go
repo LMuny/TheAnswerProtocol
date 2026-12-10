@@ -37,6 +37,8 @@ type NPC struct {
 	Role        string            `json:"npcRole"`
 	Speech      map[string]string `json:"npcSpeech"`
 	HP          int               `json:"npcHP"`
+	Damages     int               `json:"npcDamages"`
+	Loot        []string          `json:"npcLoot"`
 }
 
 type World struct {
@@ -59,6 +61,8 @@ func LoadWorld(path string) (World, error) {
 }
 
 func ValidateWorld(world World) error {
+	seen := make(map[string]string)
+	itemSeen := make(map[string]string) // obtainable item ID -> where it was first found
 	for id, planet := range world.Planets {
 		for dir, routes := range planet.Routes {
 			_, ok := world.Planets[routes.Destination]
@@ -71,11 +75,51 @@ func ValidateWorld(world World) error {
 			if !ok {
 				return fmt.Errorf("planet %s: item %s doesn't exist", id, name)
 			}
+			if world.Items[name].Obtainable {
+				if first, dup := itemSeen[name]; dup {
+					return fmt.Errorf("planet %s: obtainable item %s is already placed on %s", id, name, first)
+				}
+				itemSeen[name] = "planet " + id
+			}
 		}
 		for _, name := range planet.NPCList {
 			_, ok := world.NPCs[name]
 			if !ok {
 				return fmt.Errorf("planet %s: npc %s doesn't exist", id, name)
+			}
+			if first, dup := seen[name]; dup {
+				return fmt.Errorf("planet %s: npc %s is already placed on %s", id, name, first)
+			}
+			seen[name] = id
+			if world.NPCs[name].Role == "enemy" {
+				if !(world.NPCs[name].HP > 0) {
+					return fmt.Errorf("planet %s: enemy npc %s has HP <= 0", id, name)
+				}
+				if !(world.NPCs[name].Damages > 0) {
+					return fmt.Errorf("planet %s: enemy npc %s has Damages <= 0", id, name)
+				}
+				for _, loot := range world.NPCs[name].Loot {
+					_, ok := world.Items[loot]
+					if !ok {
+						return fmt.Errorf("planet %s: enemy npc %s drops item %s which doesn't exist", id, name, loot)
+					}
+					if world.Items[loot].Obtainable {
+						if first, dup := itemSeen[loot]; dup {
+							return fmt.Errorf("planet %s: enemy npc %s drops item %s which is already placed on %s", id, name, loot, first)
+						}
+						itemSeen[loot] = "npc " + name
+					}
+				}
+			}
+			switch world.NPCs[name].Role {
+			case "enemy":
+				//valid role
+			case "dialogue":
+				//valid role
+			case "questGiver":
+				//valid role
+			default:
+				return fmt.Errorf("planet %s: npc %s has role %s which doesn't exist", id, name, world.NPCs[name].Role)
 			}
 		}
 	}
