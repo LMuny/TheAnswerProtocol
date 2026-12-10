@@ -105,7 +105,23 @@ func command_ATTACK(s *Server, player *Player, arg string) {
 	} else {
 		player.HP -= s.server_map.NPCs[target].Damages
 	}
-	resp := AttackResponse{AttackerHP: player.HP, TargetHP: enemy.HP, Damage: dmg}
+	// HP shown in the response: the real result of the hit, before any respawn
+	shownHP := player.HP
+	if player.HP <= 0 {
+		shownHP = 0
+		i := slices.Index(enemy.attackers, player)
+		if i != -1 {
+			enemy.attackers = slices.Delete(enemy.attackers, i, i+1)
+		}
+		if len(enemy.attackers) == 0 {
+			enemy.HP = s.server_map.NPCs[target].HP
+		}
+		player.target = ""
+		player.status = "healthy"
+		player.position = "loc.terra"
+		player.HP = (player.maxHP / 4) * 3
+	}
+	resp := AttackResponse{AttackerHP: shownHP, TargetHP: enemy.HP, Damage: dmg}
 	data, err := json.Marshal(resp)
 	if err != nil {
 		return

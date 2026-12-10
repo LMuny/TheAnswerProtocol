@@ -62,6 +62,7 @@ func LoadWorld(path string) (World, error) {
 
 func ValidateWorld(world World) error {
 	seen := make(map[string]string)
+	itemSeen := make(map[string]string) // obtainable item ID -> where it was first found
 	for id, planet := range world.Planets {
 		for dir, routes := range planet.Routes {
 			_, ok := world.Planets[routes.Destination]
@@ -73,6 +74,12 @@ func ValidateWorld(world World) error {
 			_, ok := world.Items[name]
 			if !ok {
 				return fmt.Errorf("planet %s: item %s doesn't exist", id, name)
+			}
+			if world.Items[name].Obtainable {
+				if first, dup := itemSeen[name]; dup {
+					return fmt.Errorf("planet %s: obtainable item %s is already placed on %s", id, name, first)
+				}
+				itemSeen[name] = "planet " + id
 			}
 		}
 		for _, name := range planet.NPCList {
@@ -95,6 +102,12 @@ func ValidateWorld(world World) error {
 					_, ok := world.Items[loot]
 					if !ok {
 						return fmt.Errorf("planet %s: enemy npc %s drops item %s which doesn't exist", id, name, loot)
+					}
+					if world.Items[loot].Obtainable {
+						if first, dup := itemSeen[loot]; dup {
+							return fmt.Errorf("planet %s: enemy npc %s drops item %s which is already placed on %s", id, name, loot, first)
+						}
+						itemSeen[loot] = "npc " + name
 					}
 				}
 			}
