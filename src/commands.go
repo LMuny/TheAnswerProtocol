@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"slices"
@@ -169,4 +170,45 @@ func command_GROUP_JOIN(s *Server, player *Player, arg []string) {
 		}
 	}
 	player.conn.Write([]byte("ERR 404 GROUP_NOT_FOUND\n"))
+}
+
+func command_LOOK(s *Server, player *Player) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	// List all the players in the same room
+	var players_list []string
+	for key := range s.players {
+		if s.players[key].position == player.position {
+			players_list = append(players_list, s.players[key].name)
+		}
+	}
+
+	type Room_Info struct {
+		ID          string `json:"id"`
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		Exits       any    `json:"exits"`
+	}
+
+	type Room_Global struct {
+		Room    Room_Info `json:"room"`
+		Players []string  `json:"players"`
+		Items   []string  `json:"items"`
+		NPCs    []string  `json:"npcs"`
+	}
+
+	room_value := s.server_map.Planets[player.position]
+	room_total := Room_Global{
+		Room:    Room_Info{ID: player.position, Name: room_value.Name, Description: room_value.Description, Exits: room_value.Routes},
+		Players: players_list,
+		Items:   room_value.ItemList,
+		NPCs:    room_value.NPCList}
+	data, err := json.Marshal(room_total)
+
+	if err != nil {
+		fmt.Print(err)
+	}
+	player.conn.Write([]byte("OK " + string(data) + "\n"))
+
 }
