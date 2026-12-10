@@ -117,6 +117,10 @@ func (s *Server) ft_connection(conn net.Conn) {
 		case command == "ATTACK":
 			command_ATTACK(s, player, arg)
 
+		// Command LOOK
+		case command == "LOOK":
+			command_LOOK(s, player)
+
 		// Command CHAT
 		case command == "CHAT":
 			command_CHAT(s, arg, player.name)
