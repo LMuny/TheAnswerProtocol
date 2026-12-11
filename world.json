@@ -6,7 +6,7 @@
 			"description": "This is your home planet, everything feels familiar here",
 			"routes": {
 				"north": {"destination": "loc.mars", "method": "mthd.rocket"},
-				"south": {"destination": "loc.venus", "method": "mthd.portal"},
+				"south": {"destination": "loc.venus", "method": "mthd.rocket"},
 				"west": {"destination": "loc.luna", "method": "mthd.rocket"}
 			},
 			"items": [
@@ -43,8 +43,8 @@
 			"name": "Luna",
 			"description": "This is the best view of Terra",
 			"routes": {
-				"south": {"destination": "loc.terra", "method": "mthd.rocket"},
-				"east": {"destination": "loc.mars", "method":"mthd.rocket"}
+				"east": {"destination": "loc.terra", "method": "mthd.rocket"},
+				"north": {"destination": "loc.mars", "method":"mthd.rocket"}
 			},
 			"items": [],
 			"NPCList": ["npc.ezraVale"]
@@ -65,7 +65,7 @@
 			"name": "Mercurius",
 			"description" : "The Land Base is constantly moving to remain in the habitable area and is fully solar powered",
 			"routes": {
-				"north": {"destination": "loc.mars", "method": "mthd.rocket"},
+				"west": {"destination": "loc.mars", "method": "mthd.portal"},
 				"east": {"destination": "loc.pluto", "method": "mthd.portal"}
 			},
 			"items" : [],
@@ -86,7 +86,7 @@
 			"description": "The icy giant reflects a lot of sunlight toward the space station",
 			"routes": {
 				"north": {"destination": "loc.neptunus", "method": "mthd.portal"},
-				"south": {"destination": "loc.saturnus", "method": "mthd.portal"}
+				"south": {"destination": "loc.saturnus", "method": "mthd.rocket"}
 			},
 			"items" : []
 		},
