@@ -212,3 +212,18 @@ func command_LOOK(s *Server, player *Player) {
 	player.conn.Write([]byte("OK " + string(data) + "\n"))
 
 }
+
+func command_MOVE(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	direction := strings.ToLower(arg)
+	location := s.server_map.Planets[player.position]
+	route, ok := location.Routes[direction]
+	if !ok {
+		player.conn.Write([]byte("ERR 301 NO_EXIT\n"))
+		return
+	}
+	player.position = route.Destination
+	player.conn.Write([]byte("OK room=" + player.position + "\n"))
+}
