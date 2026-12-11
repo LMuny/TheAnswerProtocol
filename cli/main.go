@@ -25,6 +25,9 @@ func main() {
 		for reader.Scan() {
 			fmt.Println(reader.Text())
 		}
+		if err := reader.Err(); err != nil {
+			fmt.Println("Read error:", err)
+		}
 		fmt.Println("Disconnected from server")
 		os.Exit(0)
 	}()
@@ -41,5 +44,8 @@ func main() {
 
 		// Tout le reste est envoyé au serveur
 		conn.Write([]byte(line + "\n"))
+	}
+	if err := input.Err(); err != nil {
+		fmt.Println("Input error:", err)
 	}
 }
