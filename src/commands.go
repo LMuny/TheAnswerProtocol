@@ -258,3 +258,22 @@ func command_TAKE(s *Server, player *Player, arg string) {
 	player.items = append(player.items, id)
 	player.conn.Write([]byte("OK taken=" + id + "\n"))
 }
+
+// Drop an Item
+func command_DROP(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	planet := s.server_map.Planets[player.position]
+	id, ok := findItem(s, player.items, arg)
+	if !ok {
+		player.conn.Write([]byte("ERR 404 ITEM_NOT_IN_INVENTORY\n"))
+		return
+	}
+	i := slices.Index(player.items, id)
+	player.items = slices.Delete(player.items, i, i+1)
+	planet.ItemList = append(planet.ItemList, id)
+	s.server_map.Planets[player.position] = planet
+
+	player.conn.Write([]byte("OK dropped=" + id + "\n"))
+}

@@ -132,6 +132,10 @@ func (s *Server) ft_connection(conn net.Conn) {
 		case command == "TAKE":
 			command_TAKE(s, player, arg)
 
+		// Command DROP
+		case command == "DROP":
+			command_DROP(s, player, arg)
+
 		// Command CHAT
 		case command == "CHAT":
 			command_CHAT(s, arg, player.name)
