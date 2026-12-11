@@ -295,7 +295,7 @@ func command_TALK(s *Server, player *Player, arg string) {
 	defer s.mutex.Unlock()
 
 	for key := range s.server_map.NPCs {
-		if strings.ToLower(s.server_map.NPCs[key].Name) == arg {
+		if strings.EqualFold(strings.ToLower(key), strings.ToLower(arg)) == true {
 			if slices.Contains(s.server_map.Planets[player.position].NPCList, key) == true {
 				player.conn.Write([]byte("OK " + s.server_map.NPCs[key].Speech["default"] + "\n"))
 				return
@@ -305,7 +305,6 @@ func command_TALK(s *Server, player *Player, arg string) {
 	player.conn.Write([]byte("ERR 404 NPC_NOT_FOUND\n"))
 }
 
-// Use an Item
 // Use an item from the inventory or a fixed item in the room
 func command_USE(s *Server, player *Player, arg string) {
 	s.mutex.Lock()
