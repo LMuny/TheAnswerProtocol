@@ -215,6 +215,7 @@ func command_LOOK(s *Server, player *Player) {
 
 }
 
+// Move the player
 func command_MOVE(s *Server, player *Player, arg string) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -237,4 +238,23 @@ func command_INVENTORY(s *Server, player *Player) {
 
 	items := fmt.Sprint(player.items)
 	player.conn.Write([]byte("OK " + items + "\n"))
+}
+
+// Take an Item
+func command_TAKE(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	planet := s.server_map.Planets[player.position]
+	id, ok := findItem(s, planet.ItemList, arg)
+	if !ok || !s.server_map.Items[id].Obtainable {
+		player.conn.Write([]byte("ERR 404 ITEM_NOT_FOUND\n"))
+		return
+	}
+	i := slices.Index(planet.ItemList, id)
+	planet.ItemList = slices.Delete(planet.ItemList, i, i+1)
+	s.server_map.Planets[player.position] = planet
+
+	player.items = append(player.items, id)
+	player.conn.Write([]byte("OK taken=" + id + "\n"))
 }
