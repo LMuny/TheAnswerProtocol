@@ -121,6 +121,10 @@ func (s *Server) ft_connection(conn net.Conn) {
 		case command == "MOVE":
 			command_MOVE(s, player, arg)
 
+		// Command INVENTORY
+		case command == "INVENTORY":
+			command_INVENTORY(s, player)
+
 		// Command LOOK
 		case command == "LOOK":
 			command_LOOK(s, player)

@@ -139,6 +139,7 @@ func command_GROUP_INVITE(s *Server, player *Player, arg []string) {
 	player.conn.Write([]byte("ERR 404 PLAYER_NOT_FOUND\n"))
 }
 
+// Join a group via the name
 func command_GROUP_JOIN(s *Server, player *Player, arg []string) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -172,6 +173,7 @@ func command_GROUP_JOIN(s *Server, player *Player, arg []string) {
 	player.conn.Write([]byte("ERR 404 GROUP_NOT_FOUND\n"))
 }
 
+// Show all the contents in the room
 func command_LOOK(s *Server, player *Player) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -226,4 +228,13 @@ func command_MOVE(s *Server, player *Player, arg string) {
 	}
 	player.position = route.Destination
 	player.conn.Write([]byte("OK room=" + player.position + "\n"))
+}
+
+// Show the player's inventory
+func command_INVENTORY(s *Server, player *Player) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	items := fmt.Sprint(player.items)
+	player.conn.Write([]byte("OK " + items + "\n"))
 }
