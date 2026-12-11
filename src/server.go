@@ -107,7 +107,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 
 		// Command WHO
 		case command == "WHO":
-			command_WHO(s, conn)
+			command_WHO(s, player)
 
 		// Command STATUS
 		case command == "STATUS":
@@ -117,9 +117,32 @@ func (s *Server) ft_connection(conn net.Conn) {
 		case command == "ATTACK":
 			command_ATTACK(s, player, arg)
 
+			// Command MOVE
+		case command == "MOVE":
+			command_MOVE(s, player, arg)
+
+		// Command INVENTORY
+		case command == "INVENTORY":
+			command_INVENTORY(s, player)
+
 		// Command LOOK
 		case command == "LOOK":
 			command_LOOK(s, player)
+
+		case command == "TAKE":
+			command_TAKE(s, player, arg)
+
+		// Command DROP
+		case command == "DROP":
+			command_DROP(s, player, arg)
+
+		// Command TALK
+		case command == "TALK":
+			command_TALK(s, player, arg)
+
+		// Command USE
+		case command == "USE":
+			command_USE(s, player, arg)
 
 		// Command CHAT
 		case command == "CHAT":

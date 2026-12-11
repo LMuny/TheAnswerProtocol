@@ -3,20 +3,31 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"net"
 	"slices"
+	"strconv"
 	"strings"
 )
 
 // Query total player count
-func command_WHO(s *Server, conn net.Conn) {
-	var player_list []string
+func command_WHO(s *Server, player *Player) {
+
+	var who_content struct {
+		Room   []string `json:"room"`
+		Server int      `json:"server"`
+	}
 
 	for key := range s.players {
-		player_list = append(player_list, key)
+		if s.players[key].position == player.position {
+			who_content.Room = append(who_content.Room, s.players[key].name)
+		}
 	}
-	output := fmt.Sprintf("OK players=%s\n", player_list)
-	conn.Write([]byte(output))
+
+	who_content.Server = len(s.players)
+	output, err := json.Marshal(who_content)
+	if err != nil {
+		fmt.Print(err)
+	}
+	player.conn.Write([]byte("OK " + string(output) + "\n"))
 }
 
 // Send chat message to specified scope
@@ -139,6 +150,7 @@ func command_GROUP_INVITE(s *Server, player *Player, arg []string) {
 	player.conn.Write([]byte("ERR 404 PLAYER_NOT_FOUND\n"))
 }
 
+// Join a group via the name
 func command_GROUP_JOIN(s *Server, player *Player, arg []string) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -172,6 +184,7 @@ func command_GROUP_JOIN(s *Server, player *Player, arg []string) {
 	player.conn.Write([]byte("ERR 404 GROUP_NOT_FOUND\n"))
 }
 
+// Show all the contents in the room
 func command_LOOK(s *Server, player *Player) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -211,4 +224,119 @@ func command_LOOK(s *Server, player *Player) {
 	}
 	player.conn.Write([]byte("OK " + string(data) + "\n"))
 
+}
+
+// Move the player
+func command_MOVE(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	direction := strings.ToLower(arg)
+	location := s.server_map.Planets[player.position]
+	route, ok := location.Routes[direction]
+	if !ok {
+		player.conn.Write([]byte("ERR 301 NO_EXIT\n"))
+		return
+	}
+	player.position = route.Destination
+	player.conn.Write([]byte("OK room=" + player.position + "\n"))
+}
+
+// Show the player's inventory
+func command_INVENTORY(s *Server, player *Player) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	items := fmt.Sprint(player.items)
+	player.conn.Write([]byte("OK " + items + "\n"))
+}
+
+// Take an Item
+func command_TAKE(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	planet := s.server_map.Planets[player.position]
+	id, ok := findItem(s, planet.ItemList, arg)
+	if !ok || !s.server_map.Items[id].Obtainable {
+		player.conn.Write([]byte("ERR 404 ITEM_NOT_FOUND\n"))
+		return
+	}
+	i := slices.Index(planet.ItemList, id)
+	planet.ItemList = slices.Delete(planet.ItemList, i, i+1)
+	s.server_map.Planets[player.position] = planet
+
+	player.items = append(player.items, id)
+	player.conn.Write([]byte("OK taken=" + id + "\n"))
+}
+
+// Drop an Item
+func command_DROP(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	planet := s.server_map.Planets[player.position]
+	id, ok := findItem(s, player.items, arg)
+	if !ok {
+		player.conn.Write([]byte("ERR 404 ITEM_NOT_IN_INVENTORY\n"))
+		return
+	}
+	i := slices.Index(player.items, id)
+	player.items = slices.Delete(player.items, i, i+1)
+	planet.ItemList = append(planet.ItemList, id)
+	s.server_map.Planets[player.position] = planet
+
+	player.conn.Write([]byte("OK dropped=" + id + "\n"))
+}
+
+// Talk a default speech with a NPC
+func command_TALK(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	for key := range s.server_map.NPCs {
+		if strings.ToLower(s.server_map.NPCs[key].Name) == arg {
+			if slices.Contains(s.server_map.Planets[player.position].NPCList, key) == true {
+				player.conn.Write([]byte("OK " + s.server_map.NPCs[key].Speech["default"] + "\n"))
+				return
+			}
+		}
+	}
+	player.conn.Write([]byte("ERR 404 NPC_NOT_FOUND\n"))
+}
+
+// Use an Item
+// Use an item from the inventory or a fixed item in the room
+func command_USE(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	id, fromInventory := findItem(s, player.items, arg)
+	if !fromInventory {
+		planet := s.server_map.Planets[player.position]
+		var ok bool
+		id, ok = findItem(s, planet.ItemList, arg)
+		if !ok || s.server_map.Items[id].Obtainable {
+			player.conn.Write([]byte("ERR 404 ITEM_NOT_FOUND\n"))
+			return
+		}
+	}
+	healed := false
+	for _, effect := range s.server_map.Items[id].ItemEffect {
+		if effect.Kind == "heal" {
+			player.HP += effect.Value
+			if player.HP > player.maxHP {
+				player.HP = player.maxHP
+			}
+			healed = true
+		}
+	}
+	if !healed {
+		player.conn.Write([]byte("ERR 404 ITEM_NOT_FOUND\n"))
+		return
+	}
+	if fromInventory {
+		i := slices.Index(player.items, id)
+		player.items = slices.Delete(player.items, i, i+1)
+	}
+	player.conn.Write([]byte("OK hp=" + strconv.Itoa(player.HP) + "\n"))
 }
