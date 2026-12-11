@@ -3,21 +3,31 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"net"
 	"slices"
 	"strconv"
 	"strings"
 )
 
 // Query total player count
-func command_WHO(s *Server, conn net.Conn) {
-	var player_list []string
+func command_WHO(s *Server, player *Player) {
+
+	var who_content struct {
+		Room   []string `json:"room"`
+		Server int      `json:"server"`
+	}
 
 	for key := range s.players {
-		player_list = append(player_list, key)
+		if s.players[key].position == player.position {
+			who_content.Room = append(who_content.Room, s.players[key].name)
+		}
 	}
-	output := fmt.Sprintf("OK players=%s\n", player_list)
-	conn.Write([]byte(output))
+
+	who_content.Server = len(s.players)
+	output, err := json.Marshal(who_content)
+	if err != nil {
+		fmt.Print(err)
+	}
+	player.conn.Write([]byte("OK " + string(output) + "\n"))
 }
 
 // Send chat message to specified scope
