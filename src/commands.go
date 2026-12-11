@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -292,4 +293,40 @@ func command_TALK(s *Server, player *Player, arg string) {
 		}
 	}
 	player.conn.Write([]byte("ERR 404 NPC_NOT_FOUND\n"))
+}
+
+// Use an Item
+// Use an item from the inventory or a fixed item in the room
+func command_USE(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	id, fromInventory := findItem(s, player.items, arg)
+	if !fromInventory {
+		planet := s.server_map.Planets[player.position]
+		var ok bool
+		id, ok = findItem(s, planet.ItemList, arg)
+		if !ok || s.server_map.Items[id].Obtainable {
+			player.conn.Write([]byte("ERR 404 ITEM_NOT_FOUND\n"))
+			return
+		}
+	}
+	healed := false
+	for _, effect := range s.server_map.Items[id].ItemEffect {
+		if effect.Kind == "heal" {
+			player.HP += effect.Value
+			if player.HP > player.maxHP {
+				player.HP = player.maxHP
+			}
+			healed = true
+		}
+	}
+	if !healed {
+		player.conn.Write([]byte("ERR 404 ITEM_NOT_FOUND\n"))
+		return
+	}
+	if fromInventory {
+		i := slices.Index(player.items, id)
+		player.items = slices.Delete(player.items, i, i+1)
+	}
+	player.conn.Write([]byte("OK hp=" + strconv.Itoa(player.HP) + "\n"))
 }

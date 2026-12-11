@@ -10,8 +10,8 @@
 				"west": {"destination": "loc.luna", "method": "mthd.rocket"}
 			},
 			"items": [
-				"item.navDesk",
-				"item.regenPod"
+				"item.regenPod",
+				"item.medPack"
 			],
 			"NPCList": ["npc.junoPell"]
 		},
@@ -25,7 +25,6 @@
 				"east" : {"destination": "loc.mercurius", "method": "mthd.portal"}
 			},
 			"items": [
-				"item.navDesk",
 				"item.crate"
 			],
 			"NPCList": ["npc.customsOfficer"]
@@ -38,9 +37,7 @@
 				"south": {"destination": "loc.mercurius", "method": "mthd.rocket"},
 				"west": {"destination": "loc.jupiter", "method": "mthd.portal"}
 			},
-			"items": [
-				"item.navDesk"
-			]
+			"items": []
 		},
 		"loc.luna": {
 			"name": "Luna",
@@ -49,9 +46,7 @@
 				"south": {"destination": "loc.terra", "method": "mthd.rocket"},
 				"east": {"destination": "loc.mars", "method":"mthd.rocket"}
 			},
-			"items": [
-				"item.navDesk"
-			],
+			"items": [],
 			"NPCList": ["npc.ezraVale"]
 		},
 		"loc.jupiter": {
@@ -63,7 +58,6 @@
 				"south": {"destination": "loc.mars", "method":"mthd.rocket"}
 			},
 			"items": [
-				"item.navDesk",
 				"item.protonBlaster"
 			]
 		},
@@ -74,9 +68,7 @@
 				"north": {"destination": "loc.mars", "method": "mthd.rocket"},
 				"east": {"destination": "loc.pluto", "method": "mthd.portal"}
 			},
-			"items" : [
-				"item.navDesk"
-			],
+			"items" : [],
 			"NPCList": ["npc.tamsin"]
 		},
 		"loc.saturnus": {
@@ -86,9 +78,7 @@
 				"north": {"destination": "loc.uranus", "method": "mthd.rocket"},
 				"south": {"destination": "loc.jupiter", "method": "mthd.rocket"}
 			},
-			"items" : [
-				"item.navDesk"
-			],
+			"items" : [],
 			"NPCList": ["npc.hermit"]
 		},
 		"loc.uranus": {
@@ -98,9 +88,7 @@
 				"north": {"destination": "loc.neptunus", "method": "mthd.portal"},
 				"south": {"destination": "loc.saturnus", "method": "mthd.portal"}
 			},
-			"items" : [
-				"item.navDesk"
-			]
+			"items" : []
 		},
 		"loc.neptunus": {
 			"name": "Neptunus",
@@ -108,9 +96,7 @@
 			"routes": {
 				"south": {"destination": "loc.uranus", "method":"mthd.portal"}
 			},
-			"items" : [
-				"item.navDesk"
-			],
+			"items" : [],
 			"NPCList": ["npc.rook"]
 		},
 		"loc.pluto": {
@@ -119,9 +105,7 @@
 			"routes": {
 				"west": {"destination": "loc.mercurius", "method": "mthd.portal"}
 			},
-			"items" : [
-				"item.navDesk"
-			],
+			"items" : [],
 			"NPCList": ["npc.kael"]
 		}
 	},
@@ -156,14 +140,6 @@
 			"obtainable": true,
 			"itemEffect": [
 				{ "effectKind": "damage", "effectValue": 20 }
-			]
-		},
-		"item.navDesk": {
-			"itemName": "NavDesk",
-			"itemDesc": "Super computer used to plan spaces routes",
-			"obtainable": false,
-			"itemEffect": [
-				{ "effectKind": "navigation", "effectValue": 0 }
 			]
 		},
 		"item.crate": {
