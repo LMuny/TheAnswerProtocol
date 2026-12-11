@@ -277,3 +277,19 @@ func command_DROP(s *Server, player *Player, arg string) {
 
 	player.conn.Write([]byte("OK dropped=" + id + "\n"))
 }
+
+// Talk a default speech with a NPC
+func command_TALK(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	for key := range s.server_map.NPCs {
+		if strings.ToLower(s.server_map.NPCs[key].Name) == arg {
+			if slices.Contains(s.server_map.Planets[player.position].NPCList, key) == true {
+				player.conn.Write([]byte("OK " + s.server_map.NPCs[key].Speech["default"] + "\n"))
+				return
+			}
+		}
+	}
+	player.conn.Write([]byte("ERR 404 NPC_NOT_FOUND\n"))
+}
