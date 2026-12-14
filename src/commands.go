@@ -10,6 +10,8 @@ import (
 
 // Query total player count
 func command_WHO(s *Server, player *Player) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 
 	var who_content struct {
 		Room   []string `json:"room"`
@@ -32,59 +34,63 @@ func command_WHO(s *Server, player *Player) {
 
 // Send chat message to specified scope
 func command_CHAT(s *Server, arg string, player *Player) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
 	arg_lst := strings.Split(arg, " ")
 
 	name := player.name
-	if len(arg_lst) > 1 {
-		scope := strings.ToUpper(arg_lst[0])
-		value := strings.Join(arg_lst[1:], " ")
+	if len(arg_lst) < 2 {
+		player.conn.Write([]byte("ERR 101 BAD_ARGUMENTS - Must be CHAT <scope> <message>\n"))
+		return
+	}
+	scope := strings.ToUpper(arg_lst[0])
+	value := strings.Join(arg_lst[1:], " ")
 
-		switch scope {
-		case "GLOBAL":
-			EVT_string := fmt.Sprintf("EVT GLOBAL CHAT %s %s\n", name, value)
-			player.conn.Write([]byte("OK\n"))
-			for key := range s.players {
-				player := s.players[key]
-				player.conn.Write([]byte(EVT_string))
+	switch scope {
+	case "GLOBAL":
+		EVT_string := fmt.Sprintf("EVT GLOBAL CHAT %s %s\n", name, value)
+		player.conn.Write([]byte("OK\n"))
+		for key := range s.players {
+			s.players[key].conn.Write([]byte(EVT_string))
+		}
+		return
+
+	case "ROOM":
+		EVT_string := fmt.Sprintf("EVT ROOM CHAT %s %s\n", name, value)
+		player.conn.Write([]byte("OK\n"))
+		for key := range s.players {
+			if player.position == s.players[key].position {
+				s.players[key].conn.Write([]byte(EVT_string))
 			}
+		}
+		return
+
+	case "GROUP":
+		// check if the player is in a group
+		found_player := false
+		for key := range s.groups {
+			if slices.Contains(s.groups[key], player) == true {
+				found_player = true
+			}
+		}
+		if found_player == false {
+			player.conn.Write([]byte("ERR 401 NOT_IN_GROUP\n"))
 			return
-
-		case "ROOM":
-			EVT_string := fmt.Sprintf("EVT ROOM CHAT %s %s\n", name, value)
-			player.conn.Write([]byte("OK\n"))
-			for key := range s.players {
-				if player.position == s.players[key].position {
-					s.players[key].conn.Write([]byte(EVT_string))
+		}
+		EVT_string := fmt.Sprintf("EVT GROUP CHAT %s %s\n", name, value)
+		player.conn.Write([]byte("OK\n"))
+		for key := range s.groups {
+			if slices.Contains(s.groups[key], player) == true {
+				for _, p := range s.groups[key] {
+					p.conn.Write([]byte(EVT_string))
 				}
-			}
-			return
-
-		case "GROUP":
-			// check if the player is in a group
-			found_player := false
-			for key := range s.groups {
-				if slices.Contains(s.groups[key], player) == true {
-					found_player = true
-				}
-			}
-			if found_player == false {
-				player.conn.Write([]byte("ERR 401 NOT_IN_GROUP\n"))
 				return
 			}
-			EVT_string := fmt.Sprintf("EVT GROUP CHAT %s %s\n", name, value)
-			player.conn.Write([]byte("OK\n"))
-			for key := range s.groups {
-				if slices.Contains(s.groups[key], player) == true {
-					for _, p := range s.groups[key] {
-						p.conn.Write([]byte(EVT_string))
-					}
-					return
-				}
-			}
-
-		default:
-			s.players[name].conn.Write([]byte("ERR 407 INVALID_SCOPE\n"))
 		}
+
+	default:
+		player.conn.Write([]byte("ERR 407 INVALID_SCOPE\n"))
 	}
 }
 
