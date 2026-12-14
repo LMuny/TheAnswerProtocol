@@ -146,7 +146,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 
 		// Command CHAT
 		case command == "CHAT":
-			command_CHAT(s, arg, player.name)
+			command_CHAT(s, arg, player)
 
 		// Command GROUP
 		case command == "GROUP":
