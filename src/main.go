@@ -26,7 +26,7 @@ func main() {
 		}
 	}
 	// Create a server, for take all the future infos.
-	server := &Server{players: make(map[string]*Player), server_map: map_value, groups: make(map[string][]*Player), enemies: enemies}
+	server := &Server{players: make(map[string]*Player), server_map: map_value, groups: make(map[string][]*Player), enemies: enemies, quests: make(map[string]string)}
 	fmt.Print()
 
 	// Infinite loop, accept all the connections

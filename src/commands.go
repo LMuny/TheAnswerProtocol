@@ -336,6 +336,10 @@ func command_TALK(s *Server, player *Player, arg string) {
 	for key := range s.server_map.NPCs {
 		if strings.EqualFold(strings.ToLower(key), strings.ToLower(arg)) == true {
 			if slices.Contains(s.server_map.Planets[player.position].NPCList, key) == true {
+				if completeQuest(s, player, key) {
+					player.conn.Write([]byte("OK " + s.server_map.NPCs[key].Speech["questDone"] + "\n"))
+					return
+				}
 				player.conn.Write([]byte("OK " + s.server_map.NPCs[key].Speech["default"] + "\n"))
 				return
 			}
@@ -399,7 +403,7 @@ func command_QUEST(s *Server, player *Player, arg string) {
 	questID := ""
 	for id, quest := range s.server_map.Quests {
 		if quest.Giver == npcID {
-			_, ok := player.quests[id]
+			_, ok := s.quests[id]
 			if !ok {
 				questID = id
 				break
@@ -410,7 +414,7 @@ func command_QUEST(s *Server, player *Player, arg string) {
 		player.conn.Write([]byte("ERR 406 NO_QUEST_AVAILABLE\n"))
 		return
 	}
-	player.quests[questID] = "active"
+	s.quests[questID] = "active"
 
 	var quest_content struct {
 		ID          string `json:"quest_id"`
@@ -423,4 +427,17 @@ func command_QUEST(s *Server, player *Player, arg string) {
 		fmt.Print(err)
 	}
 	player.conn.Write([]byte("OK " + string(output) + "\n"))
+}
+
+func completeQuest(s *Server, player *Player, npcID string) bool {
+	for id, quest := range s.server_map.Quests {
+		if quest.Target == npcID && s.quests[id] == "active" && slices.Contains(player.items, quest.Item) {
+			i := slices.Index(player.items, quest.Item)
+			player.items = slices.Delete(player.items, i, i+1)
+			player.items = append(player.items, quest.Reward...)
+			s.quests[id] = "completed"
+			return true
+		}
+	}
+	return false
 }

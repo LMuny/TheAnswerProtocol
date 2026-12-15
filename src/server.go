@@ -19,7 +19,6 @@ type Player struct {
 	conn     net.Conn
 	target   string
 	status   string
-	quests   map[string]string
 }
 
 // Server structure, with player map and mutex.
@@ -29,6 +28,7 @@ type Server struct {
 	server_map World
 	groups     map[string][]*Player
 	enemies    map[string]*Enemy
+	quests     map[string]string
 }
 
 // Check if a player already exist. If not, add it to server struct.
@@ -90,7 +90,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 				conn.Write([]byte("ERR 102 NOT_CONNECTED\n"))
 				continue
 			}
-			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy", quests: make(map[string]string)}
+			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy"}
 			if s.ft_addPlayer(&p) == false {
 				conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
 				continue
