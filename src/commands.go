@@ -286,8 +286,11 @@ func command_INVENTORY(s *Server, player *Player) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
-	items := fmt.Sprint(player.items)
-	player.conn.Write([]byte("OK " + items + "\n"))
+	output, err := json.Marshal(player.items)
+	if err != nil {
+		fmt.Print(err)
+	}
+	player.conn.Write([]byte("OK " + string(output) + "\n"))
 }
 
 // Take an Item

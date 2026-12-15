@@ -93,7 +93,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 				conn.Write([]byte("ERR 102 NOT_CONNECTED\n"))
 				continue
 			}
-			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy"}
+			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy", items: []string{}}
 			if s.ft_addPlayer(&p) == false {
 				conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
 				continue
