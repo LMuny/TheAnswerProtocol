@@ -251,11 +251,15 @@ func command_LOOK(s *Server, player *Player) {
 	}
 
 	room_value := s.server_map.Planets[player.position]
+	exits := make(map[string]string)
+	for direction, route := range room_value.Routes {
+		exits[direction] = route.Destination
+	}
 	room_total := Room_Global{
-		Room:    Room_Info{ID: player.position, Name: room_value.Name, Description: room_value.Description, Exits: room_value.Routes},
+		Room:    Room_Info{ID: player.position, Name: room_value.Name, Description: room_value.Description, Exits: exits},
 		Players: players_list,
-		Items:   room_value.ItemList,
-		NPCs:    room_value.NPCList}
+		Items:   append([]string{}, room_value.ItemList...),
+		NPCs:    append([]string{}, room_value.NPCList...)}
 	data, err := json.Marshal(room_total)
 
 	if err != nil {
