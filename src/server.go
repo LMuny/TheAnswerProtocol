@@ -51,6 +51,9 @@ func (s *Server) ft_removePlayer(p *Player) {
 	defer s.mutex.Unlock()
 
 	name := strings.ToLower(p.name)
+	loc := s.server_map.Planets[p.position]
+	loc.ItemList = append(loc.ItemList, p.items...)
+	s.server_map.Planets[p.position] = loc
 	delete(s.players, name)
 }
 
