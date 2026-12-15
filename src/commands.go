@@ -441,3 +441,33 @@ func completeQuest(s *Server, player *Player, npcID string) bool {
 	}
 	return false
 }
+
+func command_QUESTS(s *Server, player *Player) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	type quest_info struct {
+		ID       string `json:"quest_id"`
+		Status   string `json:"status"`
+		Progress string `json:"progress,omitempty"`
+	}
+
+	quest_list := []quest_info{}
+
+	for id, status := range s.quests {
+		progress := ""
+		if status == "active" {
+			progress = "0/1"
+			if slices.Contains(player.items, s.server_map.Quests[id].Item) {
+				progress = "1/1"
+			}
+		}
+		quest_list = append(quest_list, quest_info{ID: id, Status: status, Progress: progress})
+	}
+
+	output, err := json.Marshal(quest_list)
+	if err != nil {
+		fmt.Print(err)
+	}
+	player.conn.Write([]byte("OK " + string(output) + "\n"))
+}

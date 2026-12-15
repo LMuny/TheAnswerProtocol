@@ -145,6 +145,10 @@ func (s *Server) ft_connection(conn net.Conn) {
 		case command == "QUEST":
 			command_QUEST(s, player, arg)
 
+		// Command QUESTS
+		case command == "QUESTS":
+			command_QUESTS(s, player)
+
 		// Command USE
 		case command == "USE":
 			command_USE(s, player, arg)
