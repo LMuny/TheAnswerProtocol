@@ -230,5 +230,21 @@
 				"defeated": "This... changes nothing. Pluto will remember me."
 			}
 		}
+	},
+	"quests": {
+		"quest.crate": {
+			"questGiver": "npc.junoPell",
+			"questTarget": "npc.ezraVale",
+			"questDesc": "Collect the crate located on Mars and deliver it on Luna.",
+			"questItem": "item.crate",
+			"questReward": ["item.plasmaCutter"]
+		},
+		"quest.coil": {
+			"questGiver": "npc.tamsin",
+			"questTarget": "npc.tamsin",
+			"questDesc": "Collect the coil and bring it to mercurius to fix the portal.",
+			"questItem": "item.portalCoil",
+			"questReward": []
+		}
 	}
 }

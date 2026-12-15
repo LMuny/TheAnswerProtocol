@@ -45,6 +45,15 @@ type World struct {
 	Planets map[string]Planet `json:"planets"`
 	Items   map[string]Item   `json:"items"`
 	NPCs    map[string]NPC    `json:"npcs"`
+	Quests  map[string]Quest  `json:"quests"`
+}
+
+type Quest struct {
+	Giver       string   `json:"questGiver"`
+	Target      string   `json:"questTarget"`
+	Description string   `json:"questDesc"`
+	Item        string   `json:"questItem"`
+	Reward      []string `json:"questReward"`
 }
 
 func LoadWorld(path string) (World, error) {

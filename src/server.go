@@ -19,6 +19,7 @@ type Player struct {
 	conn     net.Conn
 	target   string
 	status   string
+	quests   map[string]string
 }
 
 // Server structure, with player map and mutex.
@@ -89,7 +90,7 @@ func (s *Server) ft_connection(conn net.Conn) {
 				conn.Write([]byte("ERR 102 NOT_CONNECTED\n"))
 				continue
 			}
-			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy"}
+			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy", quests: make(map[string]string)}
 			if s.ft_addPlayer(&p) == false {
 				conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
 				continue
@@ -139,6 +140,10 @@ func (s *Server) ft_connection(conn net.Conn) {
 		// Command TALK
 		case command == "TALK":
 			command_TALK(s, player, arg)
+
+		// Command QUEST
+		case command == "QUEST":
+			command_QUEST(s, player, arg)
 
 		// Command USE
 		case command == "USE":

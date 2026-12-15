@@ -378,3 +378,49 @@ func command_USE(s *Server, player *Player, arg string) {
 	}
 	player.conn.Write([]byte("OK hp=" + strconv.Itoa(player.HP) + "\n"))
 }
+
+func command_QUEST(s *Server, player *Player, arg string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	npcID := ""
+	for key := range s.server_map.NPCs {
+		if strings.EqualFold(strings.ToLower(key), strings.ToLower(arg)) == true {
+			if slices.Contains(s.server_map.Planets[player.position].NPCList, key) == true {
+				npcID = key
+				break
+			}
+		}
+	}
+	if npcID == "" {
+		player.conn.Write([]byte("ERR 404 NPC_NOT_FOUND\n"))
+		return
+	}
+	questID := ""
+	for id, quest := range s.server_map.Quests {
+		if quest.Giver == npcID {
+			_, ok := player.quests[id]
+			if !ok {
+				questID = id
+				break
+			}
+		}
+	}
+	if questID == "" {
+		player.conn.Write([]byte("ERR 406 NO_QUEST_AVAILABLE\n"))
+		return
+	}
+	player.quests[questID] = "active"
+
+	var quest_content struct {
+		ID          string `json:"quest_id"`
+		Description string `json:"description"`
+	}
+	quest_content.ID = questID
+	quest_content.Description = s.server_map.Quests[questID].Description
+	output, err := json.Marshal(quest_content)
+	if err != nil {
+		fmt.Print(err)
+	}
+	player.conn.Write([]byte("OK " + string(output) + "\n"))
+}
