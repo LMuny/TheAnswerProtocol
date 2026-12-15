@@ -281,8 +281,11 @@ func command_MOVE(s *Server, player *Player, arg string) {
 		player.conn.Write([]byte("ERR 301 NO_EXIT\n"))
 		return
 	}
+	old_position := player.position
 	player.position = route.Destination
 	player.conn.Write([]byte("OK room=" + player.position + "\n"))
+	broadcastRoom(s, old_position, "EVT ROOM PRESENCE LEAVE "+player.name+"\n", player)
+	broadcastRoom(s, player.position, "EVT ROOM PRESENCE ENTER "+player.name+"\n", player)
 }
 
 // Show the player's inventory

@@ -11,3 +11,11 @@ func findItem(s *Server, list []string, name string) (string, bool) {
 	}
 	return "", false
 }
+
+func broadcastRoom(s *Server, position string, message string, except *Player) {
+	for _, p := range s.players {
+		if p.position == position && p != except {
+			p.conn.Write([]byte(message))
+		}
+	}
+}

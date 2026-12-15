@@ -55,6 +55,7 @@ func (s *Server) ft_removePlayer(p *Player) {
 	loc.ItemList = append(loc.ItemList, p.items...)
 	s.server_map.Planets[p.position] = loc
 	delete(s.players, name)
+	broadcastRoom(s, p.position, "EVT ROOM PRESENCE LEAVE "+p.name+"\n", p)
 }
 
 func (s *Server) ft_connection(conn net.Conn) {
@@ -100,6 +101,9 @@ func (s *Server) ft_connection(conn net.Conn) {
 			}
 			player = &p
 			conn.Write([]byte("OK connected\n"))
+			s.mutex.Lock()
+			broadcastRoom(s, player.position, "EVT ROOM PRESENCE ENTER "+player.name+"\n", player)
+			s.mutex.Unlock()
 			continue
 		}
 
