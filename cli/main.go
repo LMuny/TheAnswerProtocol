@@ -13,7 +13,12 @@ import (
 var asciiMap string
 
 func main() {
-	conn, err := net.Dial("tcp", "localhost:8080")
+
+	address := "localhost:8080"
+	if len(os.Args) > 1 {
+		address = os.Args[1]
+	}
+	conn, err := net.Dial("tcp", address)
 	if err != nil {
 		fmt.Println("Connection failed:", err)
 		return
@@ -35,7 +40,9 @@ func main() {
 	input := bufio.NewScanner(os.Stdin)
 	for input.Scan() {
 		line := input.Text()
-
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
 		// MAP est géré par le client, sans passer par le serveur
 		if strings.ToUpper(strings.TrimSpace(line)) == "MAP" {
 			fmt.Println(asciiMap)
