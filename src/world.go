@@ -45,6 +45,15 @@ type World struct {
 	Planets map[string]Planet `json:"planets"`
 	Items   map[string]Item   `json:"items"`
 	NPCs    map[string]NPC    `json:"npcs"`
+	Quests  map[string]Quest  `json:"quests"`
+}
+
+type Quest struct {
+	Giver       string   `json:"questGiver"`
+	Target      string   `json:"questTarget"`
+	Description string   `json:"questDesc"`
+	Item        string   `json:"questItem"`
+	Reward      []string `json:"questReward"`
 }
 
 func LoadWorld(path string) (World, error) {
@@ -120,6 +129,22 @@ func ValidateWorld(world World) error {
 				//valid role
 			default:
 				return fmt.Errorf("planet %s: npc %s has role %s which doesn't exist", id, name, world.NPCs[name].Role)
+			}
+		}
+	}
+	for id, quest := range world.Quests {
+		if _, ok := world.NPCs[quest.Giver]; !ok {
+			return fmt.Errorf("quest %s: giver %s doesn't exist", id, quest.Giver)
+		}
+		if _, ok := world.NPCs[quest.Target]; !ok {
+			return fmt.Errorf("quest %s: target %s doesn't exist", id, quest.Target)
+		}
+		if _, ok := world.Items[quest.Item]; !ok {
+			return fmt.Errorf("quest %s: item %s doesn't exist", id, quest.Item)
+		}
+		for _, reward := range quest.Reward {
+			if _, ok := world.Items[reward]; !ok {
+				return fmt.Errorf("quest %s: reward %s doesn't exist", id, reward)
 			}
 		}
 	}

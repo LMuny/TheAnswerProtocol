@@ -28,6 +28,7 @@ type Server struct {
 	server_map World
 	groups     map[string][]*Player
 	enemies    map[string]*Enemy
+	quests     map[string]string
 }
 
 // Check if a player already exist. If not, add it to server struct.
@@ -50,6 +51,9 @@ func (s *Server) ft_removePlayer(p *Player) {
 	defer s.mutex.Unlock()
 
 	name := strings.ToLower(p.name)
+	loc := s.server_map.Planets[p.position]
+	loc.ItemList = append(loc.ItemList, p.items...)
+	s.server_map.Planets[p.position] = loc
 	delete(s.players, name)
 }
 
@@ -139,6 +143,14 @@ func (s *Server) ft_connection(conn net.Conn) {
 		// Command TALK
 		case command == "TALK":
 			command_TALK(s, player, arg)
+
+		// Command QUEST
+		case command == "QUEST":
+			command_QUEST(s, player, arg)
+
+		// Command QUESTS
+		case command == "QUESTS":
+			command_QUESTS(s, player)
 
 		// Command USE
 		case command == "USE":
