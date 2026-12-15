@@ -118,8 +118,11 @@ func command_ATTACK(s *Server, player *Player, arg string) {
 		}
 		player.target = ""
 		player.status = "healthy"
+		old_position := player.position
 		player.position = "loc.terra"
 		player.HP = (player.maxHP / 4) * 3
+		broadcastRoom(s, old_position, "EVT ROOM PRESENCE LEAVE "+player.name+"\n", player)
+		broadcastRoom(s, player.position, "EVT ROOM PRESENCE ENTER "+player.name+"\n", player)
 	}
 	resp := AttackResponse{AttackerHP: shownHP, TargetHP: enemy.HP, Damage: dmg}
 	data, err := json.Marshal(resp)

@@ -55,6 +55,8 @@ func (s *Server) ft_removePlayer(p *Player) {
 	loc.ItemList = append(loc.ItemList, p.items...)
 	s.server_map.Planets[p.position] = loc
 	delete(s.players, name)
+	broadcastRoom(s, p.position, "EVT ROOM PRESENCE LEAVE "+p.name+"\n", p)
+	broadcastStats(s)
 }
 
 func (s *Server) ft_connection(conn net.Conn) {
@@ -93,13 +95,17 @@ func (s *Server) ft_connection(conn net.Conn) {
 				conn.Write([]byte("ERR 102 NOT_CONNECTED\n"))
 				continue
 			}
-			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy"}
+			p := Player{name: arg, conn: conn, HP: 100, maxHP: 100, position: "loc.terra", status: "healthy", items: []string{}}
 			if s.ft_addPlayer(&p) == false {
 				conn.Write([]byte("ERR 201 NAME_IN_USE\n"))
 				continue
 			}
 			player = &p
 			conn.Write([]byte("OK connected\n"))
+			s.mutex.Lock()
+			broadcastRoom(s, player.position, "EVT ROOM PRESENCE ENTER "+player.name+"\n", player)
+			broadcastStats(s)
+			s.mutex.Unlock()
 			continue
 		}
 

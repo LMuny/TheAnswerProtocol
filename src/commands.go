@@ -251,11 +251,15 @@ func command_LOOK(s *Server, player *Player) {
 	}
 
 	room_value := s.server_map.Planets[player.position]
+	exits := make(map[string]string)
+	for direction, route := range room_value.Routes {
+		exits[direction] = route.Destination
+	}
 	room_total := Room_Global{
-		Room:    Room_Info{ID: player.position, Name: room_value.Name, Description: room_value.Description, Exits: room_value.Routes},
+		Room:    Room_Info{ID: player.position, Name: room_value.Name, Description: room_value.Description, Exits: exits},
 		Players: players_list,
-		Items:   room_value.ItemList,
-		NPCs:    room_value.NPCList}
+		Items:   append([]string{}, room_value.ItemList...),
+		NPCs:    append([]string{}, room_value.NPCList...)}
 	data, err := json.Marshal(room_total)
 
 	if err != nil {
@@ -277,8 +281,11 @@ func command_MOVE(s *Server, player *Player, arg string) {
 		player.conn.Write([]byte("ERR 301 NO_EXIT\n"))
 		return
 	}
+	old_position := player.position
 	player.position = route.Destination
 	player.conn.Write([]byte("OK room=" + player.position + "\n"))
+	broadcastRoom(s, old_position, "EVT ROOM PRESENCE LEAVE "+player.name+"\n", player)
+	broadcastRoom(s, player.position, "EVT ROOM PRESENCE ENTER "+player.name+"\n", player)
 }
 
 // Show the player's inventory
@@ -286,8 +293,11 @@ func command_INVENTORY(s *Server, player *Player) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
-	items := fmt.Sprint(player.items)
-	player.conn.Write([]byte("OK " + items + "\n"))
+	output, err := json.Marshal(player.items)
+	if err != nil {
+		fmt.Print(err)
+	}
+	player.conn.Write([]byte("OK " + string(output) + "\n"))
 }
 
 // Take an Item

@@ -7,10 +7,10 @@ run-server:
 	go run ./src
 
 run-client:
-	go run ./cli
+	go run ./cli $(ADDR)
 
 run-client-gui:
-	go run ./gui
+	go run ./gui $(ADDR)
 
 lint:
 	gofmt -l
