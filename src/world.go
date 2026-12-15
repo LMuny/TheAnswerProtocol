@@ -132,5 +132,21 @@ func ValidateWorld(world World) error {
 			}
 		}
 	}
+	for id, quest := range world.Quests {
+		if _, ok := world.NPCs[quest.Giver]; !ok {
+			return fmt.Errorf("quest %s: giver %s doesn't exist", id, quest.Giver)
+		}
+		if _, ok := world.NPCs[quest.Target]; !ok {
+			return fmt.Errorf("quest %s: target %s doesn't exist", id, quest.Target)
+		}
+		if _, ok := world.Items[quest.Item]; !ok {
+			return fmt.Errorf("quest %s: item %s doesn't exist", id, quest.Item)
+		}
+		for _, reward := range quest.Reward {
+			if _, ok := world.Items[reward]; !ok {
+				return fmt.Errorf("quest %s: reward %s doesn't exist", id, reward)
+			}
+		}
+	}
 	return nil
 }
